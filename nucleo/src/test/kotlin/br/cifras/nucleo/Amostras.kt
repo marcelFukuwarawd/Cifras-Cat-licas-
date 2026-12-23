@@ -61,3 +61,16 @@ class PosicoesReais {
         println("TOTAL $total iguais $iguais até 1 letra $perto")
     }
 }
+
+/** Mede o acompanhamento com hipóteses gravadas do Vosk (linha real, definitiva, texto). VOZ=/pasta com letra.txt e h*.tsv */
+class VozReal {
+    @Test fun medir() {
+        val pasta = File(System.getenv("VOZ") ?: return)
+        val letra = LeitorCifra.ler(File(pasta, "letra.txt").readText())
+        pasta.listFiles()!!.filter { it.extension == "tsv" }.sorted().forEach { f ->
+            val s = Seguidor(letra.linhas)
+            val dif = f.readLines().map { it.split("\t") }.map { (real, fim, h) -> s.ouvir(h, fim == "1") - real.toInt() }
+            println("VOZ ${f.name}: na linha certa ${dif.count { it == 0 } * 100 / dif.size}%, até 1 linha ${dif.count { it in -1..1 } * 100 / dif.size}%, pior ${dif.minOf { it }}..${dif.maxOf { it }}, final ${dif.last()}  $dif")
+        }
+    }
+}

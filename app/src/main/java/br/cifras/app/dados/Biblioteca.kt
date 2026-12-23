@@ -1,0 +1,171 @@
+package br.cifras.app.dados
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
+import br.cifras.nucleo.Extratores
+import br.cifras.nucleo.LeitorCifra
+import br.cifras.nucleo.MontadorPdf
+import br.cifras.nucleo.entraNaBiblioteca
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.text.PDFTextStripper
+import com.tom_roush.pdfbox.text.TextPosition
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.util.UUID
+
+sealed interface Andamento {
+    data object Parado : Andamento
+    data object Atualizando : Andamento
+    data class Falhou(val mensagem: String) : Andamento
+}
+
+/**
+ * Acesso à pasta do Drive. Nenhuma letra ou cifra é gravada no aparelho: o arquivo guarda só a lista
+ * de nomes (para a tela inicial abrir na hora) e o que é do usuário, como playlists e tons escolhidos.
+ */
+class Biblioteca(private val contexto: Context) {
+    private val arqLista = File(contexto.filesDir, "lista.json")
+    private val arqPessoal = File(contexto.filesDir, "pessoal.json")
+    private val json = Json { ignoreUnknownKeys = true }
+    private val escopo = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val gravacao = Mutex()
+    private val atualizacao = Mutex()
+
+    private val _musicas = MutableStateFlow(ler<List<Musica>>(arqLista) ?: emptyList())
+    val musicas: StateFlow<List<Musica>> = _musicas
+    private val _pessoal = MutableStateFlow(ler<Pessoal>(arqPessoal) ?: Pessoal())
+    val pessoal: StateFlow<Pessoal> = _pessoal
+    private val _andamento = MutableStateFlow<Andamento>(Andamento.Parado)
+    val andamento: StateFlow<Andamento> = _andamento
+
+    /** Últimas músicas abertas, só em memória, para ir e voltar numa playlist sem esperar. */
+    private val abertas = object : LinkedHashMap<String, Conteudo>(16, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Conteudo>) = size > 6
+    }
+
+    private inline fun <reified T> ler(f: File): T? = runCatching { if (f.exists()) json.decodeFromString<T>(f.readText()) else null }.getOrNull()
+
+    /** Grava por arquivo temporário: uma queda no meio não perde o que já existia. */
+    private fun gravar(f: File, conteudo: String) {
+        val tmp = File(f.path + ".tmp")
+        tmp.writeText(conteudo)
+        if (!tmp.renameTo(f)) { f.writeText(conteudo); tmp.delete() }
+    }
+
+    fun mudar(alteracao: (Pessoal) -> Pessoal) {
+        _pessoal.update(alteracao)
+        escopo.launch { gravacao.withLock { gravar(arqPessoal, json.encodeToString(_pessoal.value)) } }
+    }
+
+    fun criarPlaylist(nome: String, comMusica: String? = null): String {
+        val p = Playlist(UUID.randomUUID().toString(), nome.trim(), listOfNotNull(comMusica))
+        mudar { it.copy(playlists = it.playlists + p) }
+        return p.id
+    }
+
+    fun mudarPlaylist(id: String, alteracao: (Playlist) -> Playlist) =
+        mudar { p -> p.copy(playlists = p.playlists.map { if (it.id == id) alteracao(it) else it }) }
+
+    fun apagarPlaylist(id: String) = mudar { p -> p.copy(playlists = p.playlists.filter { it.id != id }) }
+
+    /** Confere o link lendo a pasta antes de guardá-lo; lança [ErroDrive] se não servir. */
+    suspend fun conectar(link: String) {
+        receber(Drive(link).listar())
+        mudar { it.copy(link = link) }
+    }
+
+    fun atualizarEmSegundoPlano() { escopo.launch { atualizar() } }
+
+    /** Relê a lista da pasta: músicas novas aparecem, as apagadas somem. */
+    suspend fun atualizar() {
+        val link = _pessoal.value.link ?: return
+        if (!atualizacao.tryLock()) return
+        _andamento.value = Andamento.Atualizando
+        try {
+            receber(Drive(link).listar())
+            _andamento.value = Andamento.Parado
+        } catch (e: CancellationException) {
+            _andamento.value = Andamento.Parado
+            throw e
+        } catch (e: ErroDrive) {
+            _andamento.value = Andamento.Falhou(e.message!!)
+        } catch (e: Exception) {
+            _andamento.value = Andamento.Falhou("Sem conexão com o Google Drive. É preciso internet para abrir as músicas.")
+        } finally {
+            atualizacao.unlock()
+        }
+    }
+
+    private fun receber(remotos: List<ArquivoRemoto>) {
+        val lista = remotos.filter { entraNaBiblioteca(it.nome) }.map { Musica(it.id, it.nome, formato(it), it.tamanho, it.enviado, it.modificado) }
+        // Uma lista vazia é quase sempre engano; não limpa a tela por causa dela.
+        if (lista.isEmpty()) throw ErroDrive("A pasta do Google Drive não tem músicas em formato de texto.")
+        _musicas.value = lista
+        gravar(arqLista, json.encodeToString(lista))
+    }
+
+    private fun formato(r: ArquivoRemoto) = when {
+        r.tipo.startsWith("application/vnd.google-apps") -> Formato.GOOGLE
+        r.tipo == "application/pdf" || r.nome.endsWith(".pdf", true) -> Formato.PDF
+        r.tipo == "text/plain" -> Formato.TEXTO
+        else -> Formato.WORD
+    }
+
+    fun dispensarAviso() { _andamento.update { if (it is Andamento.Falhou) Andamento.Parado else it } }
+
+    /** Busca o arquivo no Drive e monta a cifra. */
+    suspend fun abrir(m: Musica): Conteudo {
+        val chave = "${m.id}@${m.modificado}"
+        synchronized(abertas) { abertas[chave] }?.let { return it }
+        val dados = Drive(_pessoal.value.link ?: throw ErroDrive("Conecte o aplicativo ao Google Drive.")).baixar(m.id)
+        val conteudo = withContext(Dispatchers.Default) {
+            val ehPdf = dados.size > 4 && String(dados, 0, 4, Charsets.ISO_8859_1) == "%PDF"
+            val texto = if (ehPdf) textoDoPdf(dados) else Extratores.extrair(m.nome, dados)
+            val escaneado = ehPdf && texto.count { it.isLetter() } < 20
+            Conteudo(LeitorCifra.ler(texto, m.titulo), if (escaneado) desenharPaginas(dados) else emptyList())
+        }
+        synchronized(abertas) { abertas[chave] = conteudo }
+        return conteudo
+    }
+
+    private fun textoDoPdf(dados: ByteArray): String = PDDocument.load(dados).use { doc ->
+        val paginas = List(doc.numberOfPages) { mutableListOf<MontadorPdf.Glifo>() }
+        object : PDFTextStripper() {
+            override fun processTextPosition(t: TextPosition) {
+                paginas[currentPageNo - 1] += MontadorPdf.Glifo(t.unicode, t.xDirAdj.toDouble(), t.yDirAdj.toDouble(), t.widthDirAdj.toDouble(), t.fontSizeInPt.toDouble())
+            }
+        }.getText(doc)
+        MontadorPdf.montar(paginas)
+    }
+
+    /** O Android só desenha PDF a partir de arquivo; o temporário é apagado assim que é aberto. */
+    private fun desenharPaginas(dados: ByteArray): List<Bitmap> {
+        val tmp = File.createTempFile("pagina", ".pdf", contexto.cacheDir)
+        val aberto = try { tmp.writeBytes(dados); ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_ONLY) } finally { tmp.delete() }
+        return PdfRenderer(aberto).use { pdf ->
+            (0 until minOf(pdf.pageCount, 8)).map { i ->
+                pdf.openPage(i).use { p ->
+                    Bitmap.createBitmap(1200, 1200 * p.height / p.width, Bitmap.Config.ARGB_8888).also {
+                        it.eraseColor(Color.WHITE)
+                        p.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    }
+                }
+            }
+        }
+    }
+}

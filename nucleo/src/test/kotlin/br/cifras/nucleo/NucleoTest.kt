@@ -114,13 +114,15 @@ class SeguidorTest {
     private fun Seguidor.cantar(frase: String): Int {
         val p = frase.split(" ")
         for (i in 1 until p.size) ouvir(p.take(i).joinToString(" "), false)
-        return ouvir(frase, true)
+        ouvir(frase, true)
+        return linhaCantada
     }
 
     @Test fun acompanhaDoComecoAoFimComRepeticoes() {
         val s = Seguidor(linhas)
         assertEquals(-1, s.linhaAtual)
         assertEquals(linha("Quando a manhã"), s.cantar("quando a manhã clareia o monte"))
+        assertEquals(linha("Eu levanto"), s.linhaAtual) // verso terminado: destaca o próximo
         assertEquals(linha("Eu levanto"), s.cantar("eu levanto a minha voz"))
         assertEquals(linha("Canta comigo", 0), s.cantar("canta comigo toda a terra"))
         assertEquals(linha("Canta comigo", 1), s.cantar("canta comigo toda a terra"))

@@ -23,7 +23,15 @@ class Seguidor(linhas: List<Linha>) {
     private var saltoPendente = -1
     private var ultimaEscuta: List<String> = emptyList()
 
-    val linhaAtual: Int get() = letra.getOrNull(ultima)?.linha ?: -1
+    /** Linha da última palavra reconhecida (-1 se ainda não começou). */
+    val linhaCantada: Int get() = letra.getOrNull(ultima)?.linha ?: -1
+
+    /** Linha a destacar: terminado um verso, já é o próximo, para o cantor ler adiantado. */
+    val linhaAtual: Int get() {
+        if (ultima < 0) return -1
+        val seguinte = letra.getOrNull(ultima + 1) ?: return letra[ultima].linha
+        return seguinte.linha
+    }
 
     /** O cantor tocou numa linha: continua a partir dela. */
     fun irPara(linha: Int) {
@@ -33,7 +41,7 @@ class Seguidor(linhas: List<Linha>) {
         saltoPendente = -1
     }
 
-    /** Recebe a hipótese atual do trecho; devolve a linha em que o cantor está (-1 se ainda não começou). */
+    /** Recebe a hipótese atual do trecho; devolve a linha a destacar (-1 se ainda não começou). */
     fun ouvir(hipotese: String, definitiva: Boolean): Int {
         val novas = palavrasDe(hipotese.replace("[unk]", " ")).map { it.semAcentos() }
         val escuta = (historico + novas).takeLast(JANELA)

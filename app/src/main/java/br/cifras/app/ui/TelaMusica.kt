@@ -1,0 +1,393 @@
+package br.cifras.app.ui
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.cifras.app.R
+import br.cifras.app.dados.Biblioteca
+import br.cifras.app.dados.Conteudo
+import br.cifras.app.dados.ErroDrive
+import br.cifras.app.voz.Ouvinte
+import br.cifras.nucleo.Acordes
+import br.cifras.nucleo.Cifra
+import br.cifras.nucleo.Linha
+import br.cifras.nucleo.Seguidor
+import br.cifras.nucleo.TipoLinha
+import br.cifras.nucleo.Tom
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.awaitCancellation
+
+private val SEM_CIFRA = Cifra(emptyList(), null)
+
+/** Deslocamento equivalente mais curto: -5 a +6 semitons. */
+private fun normalizar(s: Int) = Math.floorMod(s + 5, 12) - 5
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TelaMusica(biblioteca: Biblioteca, id: String, playlistId: String?, voltar: () -> Unit, trocar: (String) -> Unit) {
+    val musicas by biblioteca.musicas.collectAsStateWithLifecycle()
+    val pessoal by biblioteca.pessoal.collectAsStateWithLifecycle()
+    val musica = musicas.firstOrNull { it.id == id }
+    if (musica == null) {
+        Vazio(R.drawable.ic_nota, "Música indisponível", "Ela não está mais na pasta do Google Drive.", Modifier.fillMaxSize()) { Button(voltar) { Text("Voltar") } }
+        return
+    }
+    val contexto = LocalContext.current
+    var tentativa by remember { mutableIntStateOf(0) }
+    val carga by produceState<Result<Conteudo>?>(null, musica.id, musica.modificado, tentativa) {
+        value = null
+        value = try { Result.success(biblioteca.abrir(musica)) } catch (e: CancellationException) { throw e } catch (e: Exception) { Result.failure(e) }
+    }
+    val conteudo = carga?.getOrNull()
+    val cifra = conteudo?.cifra ?: SEM_CIFRA
+    val temTexto = cifra.linhas.isNotEmpty() && conteudo?.paginas.isNullOrEmpty()
+    val semitons = pessoal.tons[id] ?: 0
+    val mudarTom: (Int) -> Unit = { s -> normalizar(s).let { n -> biblioteca.mudar { p -> p.copy(tons = if (n == 0) p.tons - id else p.tons + (id to n)) } } }
+
+    val seguidor = remember(cifra) { Seguidor(cifra.linhas) }
+    var ouvindo by remember { mutableStateOf(false) }
+    var pronto by remember { mutableStateOf(false) }
+    var linhaAtual by remember(cifra) { mutableIntStateOf(-1) }
+    var escutado by remember { mutableStateOf("") }
+    var erroVoz by remember { mutableStateOf<String?>(null) }
+    var folhaTom by remember { mutableStateOf(false) }
+    var folhaLetra by remember { mutableStateOf(false) }
+    var folhaPlaylists by remember { mutableStateOf(false) }
+
+    val permissao = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) ouvindo = true else erroVoz = "Para acompanhar o canto, permita o uso do microfone nas configurações do aplicativo. O som não sai do aparelho."
+    }
+    val alternarVoz = {
+        if (ouvindo) ouvindo = false
+        else if (ContextCompat.checkSelfPermission(contexto, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) ouvindo = true
+        else permissao.launch(Manifest.permission.RECORD_AUDIO)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { ouvindo = false }
+
+    LaunchedEffect(ouvindo, seguidor) {
+        if (!ouvindo) return@LaunchedEffect
+        var ouvinte: Ouvinte? = null
+        try {
+            ouvinte = Ouvinte.iniciar(contexto, seguidor.frases, { texto, definitiva ->
+                linhaAtual = seguidor.ouvir(texto, definitiva)
+                val limpo = texto.replace("[unk]", "").trim()
+                if (limpo.isNotEmpty()) escutado = limpo
+            }, { erroVoz = "O microfone parou de responder. Tente de novo."; ouvindo = false })
+            pronto = true
+            awaitCancellation()
+        } catch (e: java.io.IOException) {
+            erroVoz = "Não consegui usar o microfone. Veja se outro aplicativo está gravando."
+            ouvindo = false
+        } finally {
+            pronto = false
+            escutado = ""
+            ouvinte?.parar()
+        }
+    }
+
+    // A tela não apaga enquanto a cifra está aberta.
+    val view = LocalView.current
+    DisposableEffect(view) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
+
+    val fila = pessoal.playlists.firstOrNull { it.id == playlistId }?.musicas?.filter { m -> musicas.any { it.id == m } }.orEmpty()
+    val posicao = fila.indexOf(id)
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(musica.titulo, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (posicao >= 0) Text("${posicao + 1} de ${fila.size}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                },
+                navigationIcon = { IconButton(voltar) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") } },
+                actions = {
+                    if (posicao >= 0) {
+                        IconButton({ trocar(fila[posicao - 1]) }, enabled = posicao > 0) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Música anterior") }
+                        IconButton({ trocar(fila[posicao + 1]) }, enabled = posicao < fila.lastIndex) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Próxima música") }
+                    }
+                    if (temTexto) IconButton({ folhaLetra = true }) { Text("Aa", fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.semantics { contentDescription = "Tamanho da letra" }) }
+                    IconButton({ folhaPlaylists = true }) { Icon(painterResource(R.drawable.ic_playlist_mais), "Adicionar à playlist") }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+        bottomBar = {
+            if (temTexto) BarraMusica(
+                cifra.tomOriginal.takeIf { cifra.temAcordes }, cifra.temAcordes, semitons, mudarTom, { folhaTom = true },
+                podeOuvir = seguidor.frases.isNotEmpty(), ouvindo, pronto, escutado, alternarVoz,
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { borda ->
+        Box(Modifier.padding(borda).fillMaxSize()) {
+            when {
+                carga == null -> Column(Modifier.fillMaxSize(), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+                    CircularProgressIndicator()
+                    Text("Abrindo do Google Drive", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                conteudo == null -> Vazio(
+                    R.drawable.ic_nota, "Não consegui abrir a música",
+                    (carga?.exceptionOrNull() as? ErroDrive)?.message ?: "A letra é lida direto do Google Drive. Confira a internet e tente de novo.", Modifier.fillMaxSize(),
+                ) { Button({ tentativa++ }) { Text("Tentar de novo") } }
+                conteudo.paginas.isNotEmpty() -> LazyColumn(Modifier.fillMaxSize()) {
+                    items(conteudo.paginas) { Image(it.asImageBitmap(), "Página da cifra", Modifier.fillMaxWidth().aspectRatio(it.width / it.height.toFloat())) }
+                }
+                cifra.linhas.isEmpty() -> Vazio(R.drawable.ic_nota, "Arquivo sem texto", "Não há texto para mostrar neste arquivo. Confira se ele está em branco no Google Drive.", Modifier.fillMaxSize())
+                else -> FolhaCifra(cifra, semitons, pessoal.tamanhoLetra, linhaAtual.takeIf { ouvindo } ?: -1) { i ->
+                    if (ouvindo) { seguidor.irPara(i); linhaAtual = i }
+                }
+            }
+        }
+    }
+
+    if (folhaTom && cifra.tomOriginal != null) FolhaTom(cifra.tomOriginal!!, semitons, mudarTom) { folhaTom = false }
+    if (folhaPlaylists) FolhaPlaylists(biblioteca, pessoal.playlists, id) { folhaPlaylists = false }
+    if (folhaLetra) ModalBottomSheet({ folhaLetra = false }) {
+        Column(Modifier.navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp)) {
+            Text("Tamanho da letra", style = MaterialTheme.typography.titleLarge)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("A", fontSize = 14.sp)
+                Slider(pessoal.tamanhoLetra, { v -> biblioteca.mudar { it.copy(tamanhoLetra = Math.round(v).toFloat()) } }, Modifier.weight(1f), valueRange = 12f..34f, steps = 21)
+                Text("A", fontSize = 28.sp)
+            }
+        }
+    }
+    erroVoz?.let { AlertDialog({ erroVoz = null }, { TextButton({ erroVoz = null }) { Text("Entendi") } }, title = { Text("Microfone") }, text = { Text(it) }) }
+}
+
+/** A cifra em si. Com [atual] >= 0, destaca a linha cantada e rola devagar para mantê-la no terço de cima. */
+@Composable
+fun FolhaCifra(cifra: Cifra, semitons: Int, tamanho: Float, atual: Int, aoTocar: (Int) -> Unit) {
+    val rolagem = rememberLazyListState()
+    val medidor = rememberTextMeasurer(cacheSize = 0)
+    val cores = MaterialTheme.colorScheme
+    val letra = remember(tamanho, cores) { TextStyle(fontSize = tamanho.sp, color = cores.onBackground, lineHeight = (tamanho * 1.3f).sp) }
+    val acorde = remember(tamanho, cores) { TextStyle(fontSize = (tamanho * 0.88f).sp, color = cores.primary, fontWeight = FontWeight.Bold) }
+    val bemol = cifra.tomOriginal?.transpor(semitons)?.usaBemol ?: (semitons < 0)
+    val transpor: (String) -> String = { Acordes.transpor(it, semitons, bemol) }
+
+    LaunchedEffect(atual) {
+        if (atual < 0) return@LaunchedEffect
+        val info = rolagem.layoutInfo
+        val alvo = (info.viewportEndOffset - info.viewportStartOffset) * 0.28f
+        val item = info.visibleItemsInfo.firstOrNull { it.index == atual }
+        if (item != null) rolagem.animateScrollBy(item.offset - alvo, tween(1300, easing = FastOutSlowInEasing))
+        else rolagem.animateScrollToItem(atual, -alvo.toInt())
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val margem = 20.dp
+        val largura = with(LocalDensity.current) { (maxWidth - margem * 2).toPx() }
+        // Com o acompanhamento ligado sobra espaço no fim, para a última linha também subir.
+        LazyColumn(Modifier.fillMaxSize(), rolagem, PaddingValues(top = 8.dp, bottom = if (atual >= 0) maxHeight * 0.6f else 32.dp)) {
+            itemsIndexed(cifra.linhas) { i, l ->
+                val fundo by animateColorAsState(if (i == atual) cores.primaryContainer.copy(alpha = 0.75f) else Color.Transparent, tween(400), label = "destaque")
+                Box(
+                    Modifier.fillMaxWidth().padding(horizontal = margem - 8.dp).clip(RoundedCornerShape(8.dp)).background(fundo)
+                        .clickable(remember { MutableInteractionSource() }, null) { aoTocar(i) }.padding(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                    when (l.tipo) {
+                        TipoLinha.VAZIA -> Spacer(Modifier.height((tamanho * 0.9f).dp))
+                        TipoLinha.SECAO -> Text(l.texto, Modifier.padding(top = 4.dp, bottom = 2.dp), style = MaterialTheme.typography.titleMedium.copy(fontFamily = Lora, fontWeight = FontWeight.SemiBold, fontSize = (tamanho * 0.95f).sp), color = cores.onSurfaceVariant)
+                        TipoLinha.NOTA -> Text(l.texto, style = MaterialTheme.typography.bodyMedium, color = cores.onSurfaceVariant)
+                        TipoLinha.TABLATURA -> Text(l.texto, Modifier.horizontalScroll(rememberScrollState()), fontFamily = FontFamily.Monospace, fontSize = (tamanho * 0.75f).sp, softWrap = false)
+                        TipoLinha.LETRA -> LinhaCifrada(l, semitons, transpor, medidor, letra, acorde, largura)
+                        // Só acordes: vira uma linha sem letra, e o que não é acorde fica como texto comum
+                        TipoLinha.ACORDES -> SoAcordes(l, transpor, letra, acorde)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun SoAcordes(l: Linha, transpor: (String) -> String, letra: TextStyle, acorde: TextStyle) {
+    val fichas = remember(l) {
+        val saida = mutableListOf<Pair<String, Boolean>>()
+        var pos = 0
+        for (a in l.acordes) {
+            l.texto.substring(minOf(pos, l.texto.length), minOf(maxOf(a.coluna, pos), l.texto.length)).trim().takeIf { it.isNotEmpty() }?.let { saida += it to false }
+            saida += a.texto to true
+            pos = a.coluna + a.texto.length
+        }
+        l.texto.drop(pos).trim().takeIf { it.isNotEmpty() }?.let { saida += it to false }
+        saida
+    }
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        fichas.forEach { (t, ehAcorde) -> Text(if (ehAcorde) transpor(t) else t, style = if (ehAcorde) acorde else letra) }
+    }
+}
+
+@Composable
+private fun BarraMusica(
+    original: Tom?, temAcordes: Boolean, semitons: Int, mudarTom: (Int) -> Unit, abrirTons: () -> Unit,
+    podeOuvir: Boolean, ouvindo: Boolean, pronto: Boolean, escutado: String, alternarVoz: () -> Unit,
+) {
+    val cores = LocalCores.current
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp)) {
+            AnimatedVisibility(ouvindo) {
+                Text(
+                    when { !pronto -> "Preparando o microfone"; escutado.isEmpty() -> "Pode cantar. Toque numa linha para começar dali."; else -> "Ouvindo: $escutado" },
+                    Modifier.padding(start = 4.dp, bottom = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.StartEllipsis,
+                )
+            }
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                if (temAcordes && original != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton({ mudarTom(semitons - 1) }) { Icon(painterResource(R.drawable.ic_menos), "Descer meio tom") }
+                    val noOriginal = semitons == 0
+                    Column(
+                        Modifier.clip(RoundedCornerShape(12.dp)).background(if (noOriginal) cores.fundoOriginal else MaterialTheme.colorScheme.surfaceContainerHighest)
+                            .clickable(onClickLabel = "Escolher o tom", onClick = abrirTons).widthIn(min = 72.dp).heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 4.dp),
+                        Arrangement.Center, Alignment.CenterHorizontally,
+                    ) {
+                        Text(original.transpor(semitons).nome, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (noOriginal) cores.original else MaterialTheme.colorScheme.onSurface)
+                        Text(if (noOriginal) "original" else "%+d".format(semitons), style = MaterialTheme.typography.labelSmall, color = if (noOriginal) cores.original else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton({ mudarTom(semitons + 1) }) { Icon(Icons.Default.Add, "Subir meio tom") }
+                    if (!noOriginal) TextButton({ mudarTom(0) }, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                        Icon(Icons.Default.Refresh, "Voltar ao tom original", Modifier.size(18.dp), tint = cores.original)
+                        Text(original.nome, Modifier.padding(start = 4.dp), color = cores.original, fontWeight = FontWeight.Bold)
+                    }
+                } else Text("Só letra, sem acordes", Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (podeOuvir) Button(
+                    alternarVoz, contentPadding = PaddingValues(horizontal = 16.dp),
+                    colors = if (ouvindo) ButtonDefaults.buttonColors(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer) else ButtonDefaults.buttonColors(),
+                ) {
+                    if (ouvindo && !pronto) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    else Icon(painterResource(if (ouvindo) R.drawable.ic_parar else R.drawable.ic_microfone), null, Modifier.size(20.dp))
+                    Text(if (ouvindo) "Parar" else "Seguir", Modifier.padding(start = 6.dp))
+                }
+            }
+        }
+    }
+}
+
+/** Os 12 tons lado a lado; o original fica sempre em dourado. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FolhaTom(original: Tom, semitons: Int, mudar: (Int) -> Unit, fechar: () -> Unit) {
+    ModalBottomSheet(fechar) { ConteudoTom(original, semitons, mudar) }
+}
+
+@Composable
+fun ConteudoTom(original: Tom, semitons: Int, mudar: (Int) -> Unit) {
+    val cores = LocalCores.current
+    val esquema = MaterialTheme.colorScheme
+    Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 20.dp), Arrangement.spacedBy(10.dp)) {
+        Text("Tom da música", style = MaterialTheme.typography.titleLarge)
+        (0..11).chunked(4).forEach { grupo ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                grupo.forEach { indice ->
+                    val tom = Tom(indice, original.menor)
+                    val ehOriginal = indice == original.indice
+                    val escolhido = indice == original.transpor(semitons).indice
+                    val forma = RoundedCornerShape(14.dp)
+                    Column(
+                        Modifier.weight(1f).height(60.dp).clip(forma)
+                            .background(when { ehOriginal -> cores.fundoOriginal; escolhido -> esquema.primaryContainer; else -> esquema.surfaceContainerHighest })
+                            .then(if (escolhido) Modifier.border(2.dp, if (ehOriginal) cores.original else esquema.primary, forma) else Modifier)
+                            .clickable { mudar(indice - original.indice) },
+                        Arrangement.Center, Alignment.CenterHorizontally,
+                    ) {
+                        Text(tom.nome, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = when { ehOriginal -> cores.original; escolhido -> esquema.onPrimaryContainer; else -> esquema.onSurface })
+                        if (ehOriginal) Text("original", style = MaterialTheme.typography.labelSmall, color = cores.original)
+                    }
+                }
+            }
+        }
+        TextButton({ mudar(0) }, enabled = semitons != 0) { Text("Voltar ao tom original (${original.nome})") }
+    }
+}
