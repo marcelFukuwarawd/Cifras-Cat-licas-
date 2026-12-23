@@ -71,6 +71,7 @@ class BibliotecaTest {
         val l = Linha(TipoLinha.LETRA, "Vem cantar", listOf(AcordePos(0, "D"), AcordePos(6, "A"), AcordePos(14, "G")))
         assertEquals(listOf(listOf(Pedaco("D", "Vem ")), listOf(Pedaco(null, "ca"), Pedaco("A", "ntar    ")), listOf(Pedaco("G", " "))), l.palavras())
         assertEquals("ramos sao", listOf("ra…mos", "são").flatMap(::palavrasDe).joinToString(" ").semAcentos())
+        assertEquals(listOf("nasceu", "nos"), palavrasDe("Nasceu-nos"))
         assertEquals("vem, o", chaveAlfabetica("04 - Vem, ó"))
     }
 }

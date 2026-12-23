@@ -11,9 +11,9 @@ fun String.semAcentos(): String =
 /** Sílabas esticadas na cifra: "ra…ças", "Apare_cida", "more….na". */
 private val ESTICADA = Regex("(?<=\\p{L})(?:_+|…\\.*|\\.{2,})(?=\\p{L})")
 
-private val PALAVRA = Regex("[\\p{L}\\p{M}]+(?:-[\\p{L}\\p{M}]+)*")
+private val PALAVRA = Regex("[\\p{L}\\p{M}]+")
 
-/** Palavras de um trecho de letra, em minúsculas e com acentos (como o modelo de voz espera). */
+/** Palavras de um trecho de letra ("nasceu-nos" são duas: o modelo de voz não conhece a forma com hífen), em minúsculas e com acentos (como o modelo de voz espera). */
 fun palavrasDe(texto: String): List<String> =
     PALAVRA.findAll(ESTICADA.replace(Normalizer.normalize(texto, Normalizer.Form.NFC), "")).map { it.value.lowercase() }.toList()
 
