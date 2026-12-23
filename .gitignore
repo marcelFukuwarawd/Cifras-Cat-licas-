@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+# Nunca versionar: chave de assinatura e modelo de voz (baixado no build)
+*.jks
+*.keystore
+assinatura.properties
+app/src/main/assets/modelo-pt/

@@ -1,0 +1,26 @@
+package br.cifras.nucleo
+
+import java.text.Normalizer
+
+private val MARCAS = Regex("\\p{Mn}+")
+
+/** Minúsculas e sem acentos, para comparar e buscar. */
+fun String.semAcentos(): String =
+    MARCAS.replace(Normalizer.normalize(this, Normalizer.Form.NFD), "").lowercase()
+
+/** Sílabas esticadas na cifra: "ra…ças", "Apare_cida", "more….na". */
+private val ESTICADA = Regex("(?<=\\p{L})(?:_+|…\\.*|\\.{2,})(?=\\p{L})")
+
+private val PALAVRA = Regex("[\\p{L}\\p{M}]+(?:-[\\p{L}\\p{M}]+)*")
+
+/** Palavras de um trecho de letra, em minúsculas e com acentos (como o modelo de voz espera). */
+fun palavrasDe(texto: String): List<String> =
+    PALAVRA.findAll(ESTICADA.replace(Normalizer.normalize(texto, Normalizer.Form.NFC), "")).map { it.value.lowercase() }.toList()
+
+private val TERCO = Regex("\\bterco\\b")
+
+/** Os arquivos de músicas do terço ficam fora da biblioteca, a pedido do dono da pasta. */
+fun entraNaBiblioteca(nome: String): Boolean = !TERCO.containsMatchIn(nome.replace('_', ' ').semAcentos())
+
+/** Chave alfabética: ignora acentos, números e sinais do começo ("04 - Vem, ó Senhor" fica no V). */
+fun chaveAlfabetica(titulo: String): String = titulo.semAcentos().let { t -> t.dropWhile { !it.isLetter() }.ifEmpty { t } }
