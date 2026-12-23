@@ -1,54 +1,83 @@
 package br.cifras.app.dados
 
-import android.util.Base64
+import br.cifras.nucleo.ItemPasta
+import br.cifras.nucleo.PastaPublica
+import br.cifras.nucleo.entraNaBiblioteca
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder
-
-@Serializable
-data class ArquivoRemoto(val id: String, val nome: String, val tipo: String, val tamanho: Long = 0, val enviado: Long, val modificado: Long)
-
-@Serializable
-private data class Resposta(val arquivos: List<ArquivoRemoto>? = null, val dados: String? = null, val erro: String? = null)
 
 /** Mensagem pronta para mostrar ao usuário. */
 class ErroDrive(mensagem: String) : IOException(mensagem)
 
-/** Conversa com o script que o dono da pasta instalou na própria conta (assets/google-drive.gs). */
-class Drive(private val link: String) {
-    suspend fun listar(): List<ArquivoRemoto> =
-        pedir("acao=lista").arquivos ?: throw ErroDrive("O Google Drive respondeu sem a lista de músicas.")
-
-    suspend fun baixar(id: String): ByteArray =
-        Base64.decode(pedir("acao=arquivo&id=" + URLEncoder.encode(id, "UTF-8")).dados ?: throw ErroDrive("Arquivo vazio."), Base64.DEFAULT)
-
-    private suspend fun pedir(consulta: String): Resposta = withContext(Dispatchers.IO) {
-        val c = URL("$link?$consulta").openConnection() as HttpURLConnection
-        c.connectTimeout = 20_000
-        c.readTimeout = 120_000
-        val corpo = try {
-            if (c.responseCode !in 200..299) throw ErroDrive("O Google Drive respondeu com erro ${c.responseCode}. Confira o link da conexão.")
-            c.inputStream.bufferedReader().readText()
-        } finally { c.disconnect() }
-        val r = try { json.decodeFromString<Resposta>(corpo) } catch (e: SerializationException) {
-            // Página de login ou de erro do Google em vez de JSON
-            throw ErroDrive("O link não deu acesso. Na implantação, escolha “Quem pode acessar: Qualquer pessoa”.")
+/** Lê uma pasta do Drive compartilhada com "qualquer pessoa com o link". Só leitura, sem conta nem senha. */
+class Drive(
+    private val paginas: String = "https://drive.google.com",
+    private val documentos: String = "https://docs.google.com",
+    private val arquivos: String = "https://drive.usercontent.google.com",
+) {
+    /** Músicas da pasta e das subpastas. Só os nomes: nenhum arquivo é baixado. */
+    suspend fun listar(pasta: String): List<Musica> = withContext(Dispatchers.IO) {
+        val achadas = LinkedHashMap<String, Musica>()
+        val vistas = mutableSetOf(pasta)
+        val fila = ArrayDeque(vistas)
+        while (fila.isNotEmpty()) {
+            val pagina = pedir("$paginas/embeddedfolderview?id=${fila.removeFirst()}&hl=en").toString(Charsets.UTF_8)
+            for (i in PastaPublica.ler(pagina) ?: throw ErroDrive(FECHADA)) {
+                if (i.tipo == ItemPasta.Tipo.PASTA) { if (vistas.add(i.id)) fila += i.id; continue }
+                val formato = formato(i) ?: continue
+                if (entraNaBiblioteca(i.nome)) achadas[i.id] = Musica(i.id, i.nome, formato, i.modificado)
+            }
         }
-        r.erro?.let { throw ErroDrive(it) }
-        r
+        achadas.values.toList()
     }
 
-    companion object {
-        private val json = Json { ignoreUnknownKeys = true }
-        private val LINK = Regex("https://script\\.google\\.com/(?:a/)?(?:macros/)?[^\\s?]*/exec")
+    suspend fun baixar(m: Musica): ByteArray = withContext(Dispatchers.IO) {
+        val exportar = "$documentos/document/d/${m.id}/export?format=docx"
+        if (m.formato == Formato.GOOGLE) return@withContext arquivo(exportar)
+        try { arquivo("$arquivos/download?id=${m.id}&export=download&confirm=t") } catch (e: ErroDrive) {
+            // Um Google Docs pode ter "nome.docx" como título; esse só sai por exportação.
+            if (m.formato == Formato.WORD) arquivo(exportar) else throw e
+        }
+    }
 
-        /** Extrai o link válido do texto colado, ou null. */
-        fun linkValido(texto: String): String? = LINK.find(texto.trim())?.value
+    private fun arquivo(endereco: String): ByteArray {
+        val dados = pedir(endereco)
+        // Sem permissão, o Google manda uma página de login ou de aviso no lugar do arquivo.
+        val comeco = String(dados, 0, minOf(dados.size, 200), Charsets.ISO_8859_1).trimStart().lowercase()
+        if (comeco.startsWith("<!doctype html") || comeco.startsWith("<html")) throw ErroDrive(ARQUIVO_FECHADO)
+        return dados
+    }
+
+    private fun pedir(endereco: String): ByteArray {
+        val c = URL(endereco).openConnection() as HttpURLConnection
+        c.connectTimeout = 20_000
+        c.readTimeout = 60_000
+        c.useCaches = false
+        try {
+            when (val r = c.responseCode) {
+                in 200..299 -> return c.inputStream.readBytes()
+                401, 403, 404 -> throw ErroDrive(if (endereco.startsWith("$paginas/embedded")) FECHADA else ARQUIVO_FECHADO)
+                429 -> throw ErroDrive("O Google pediu para esperar um pouco. Tente de novo em alguns minutos.")
+                else -> throw ErroDrive("O Google Drive respondeu com erro $r. Tente de novo daqui a pouco.")
+            }
+        } finally { c.disconnect() }
+    }
+
+    private fun formato(i: ItemPasta): Formato? = if (i.tipo == ItemPasta.Tipo.DOCUMENTO && !WORD.containsMatchIn(i.nome)) Formato.GOOGLE else when {
+        i.tipo == ItemPasta.Tipo.OUTRO -> null
+        i.nome.endsWith(".pdf", true) || i.mime == "application/pdf" -> Formato.PDF
+        WORD.containsMatchIn(i.nome) || "word" in i.mime || "opendocument.text" in i.mime || "rtf" in i.mime -> Formato.WORD
+        TEXTO.containsMatchIn(i.nome) || i.mime == "text/plain" -> Formato.TEXTO
+        else -> null
+    }
+
+    private companion object {
+        val WORD = Regex("\\.(docx?|odt|rtf)$", RegexOption.IGNORE_CASE)
+        val TEXTO = Regex("\\.(txt|cho|chordpro|pro|crd)$", RegexOption.IGNORE_CASE)
+        const val FECHADA = "Não consegui abrir a pasta. No Google Drive, toque em Compartilhar e mude o acesso geral para “Qualquer pessoa com o link”."
+        const val ARQUIVO_FECHADO = "O Google não liberou este arquivo. Confira se ele está compartilhado com “Qualquer pessoa com o link” e se o download é permitido."
     }
 }

@@ -76,7 +76,6 @@ import br.cifras.app.dados.Musica
 import br.cifras.app.dados.Ordem
 import br.cifras.app.dados.Periodo
 import br.cifras.app.dados.Pessoal
-import br.cifras.app.dados.Porte
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,8 +95,8 @@ fun TelaInicio(biblioteca: Biblioteca, abrirMusica: (String) -> Unit, abrirPlayl
                     Box {
                         IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Mais opções") }
                         DropdownMenu(menu, { menu = false }) {
-                            if (pessoal.link != null) DropdownMenuItem({ Text("Atualizar agora") }, { menu = false; biblioteca.atualizarEmSegundoPlano() })
-                            DropdownMenuItem({ Text("Conexão com o Google Drive") }, { menu = false; conectar() })
+                            if (pessoal.pasta != null) DropdownMenuItem({ Text("Atualizar agora") }, { menu = false; biblioteca.atualizarEmSegundoPlano() })
+                            DropdownMenuItem({ Text("Pasta das músicas") }, { menu = false; conectar() })
                         }
                     }
                 },
@@ -121,9 +120,9 @@ fun TelaInicio(biblioteca: Biblioteca, abrirMusica: (String) -> Unit, abrirPlayl
             Avisos(andamento, biblioteca::dispensarAviso)
             when {
                 aba == 1 -> ListaPlaylists(pessoal, musicas.map { it.id }.toSet(), abrirPlaylist)
-                pessoal.link == null && musicas.isEmpty() -> Vazio(
-                    R.drawable.ic_nota, "Conecte sua pasta", "As músicas vêm da pasta Musica_Catolicas do seu Google Drive. A conexão é feita uma única vez, e as letras são lidas direto de lá.", Modifier.weight(1f),
-                ) { Button(conectar) { Text("Conectar ao Google Drive") } }
+                pessoal.pasta == null -> Vazio(
+                    R.drawable.ic_nota, "Escolha sua pasta", "Cole o link da pasta do Google Drive onde estão as músicas. É uma vez só, e as letras são lidas direto de lá.", Modifier.weight(1f),
+                ) { Button(conectar) { Text("Colar link da pasta") } }
                 else -> ListaMusicas(musicas, andamento, biblioteca::atualizarEmSegundoPlano, abrirMusica)
             }
         }
@@ -196,7 +195,7 @@ private fun ListaMusicas(musicas: List<Musica>, andamento: Andamento, atualizar:
                 }
             }
             items(lista, { it.id }) { m ->
-                ItemMusica(m, "${m.formato.rotulo} · ${if (filtro.ordem == Ordem.MODIFICADO) "editada em ${data(m.modificado)}" else data(m.enviado)} · ${tamanho(m.tamanho)}", { abrir(m.id) })
+                ItemMusica(m, if (m.modificado > 0) "${m.formato.rotulo} · editada em ${data(m.modificado)}" else m.formato.rotulo, { abrir(m.id) })
             }
         }
     }
@@ -226,17 +225,13 @@ private fun FolhaFiltros(f: Filtro, mudar: (Filtro) -> Unit, fechar: () -> Unit)
             Grupo("Direção") {
                 val (cresce, decresce) = when (f.ordem) {
                     Ordem.NOME -> "A a Z" to "Z a A"
-                    Ordem.TAMANHO -> "Menores primeiro" to "Maiores primeiro"
                     else -> "Mais antigas primeiro" to "Mais recentes primeiro"
                 }
                 FilterChip(!f.decrescente, { mudar(f.copy(decrescente = false)) }, { Text(cresce) })
                 FilterChip(f.decrescente, { mudar(f.copy(decrescente = true)) }, { Text(decresce) })
             }
-            Grupo("Enviadas nos últimos") {
+            Grupo("Editadas nos últimos") {
                 Periodo.entries.forEach { p -> FilterChip(f.periodo == p, { mudar(f.copy(periodo = if (f.periodo == p) null else p)) }, { Text(p.rotulo) }) }
-            }
-            Grupo("Tamanho do arquivo") {
-                Porte.entries.forEach { p -> FilterChip(f.porte == p, { mudar(f.copy(porte = if (f.porte == p) null else p)) }, { Text(p.rotulo) }) }
             }
             Grupo("Formato") {
                 Formato.entries.forEach { x -> FilterChip(x in f.formatos, { mudar(f.copy(formatos = if (x in f.formatos) f.formatos - x else f.formatos + x)) }, { Text(x.rotulo) }) }

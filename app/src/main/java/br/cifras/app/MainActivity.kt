@@ -49,8 +49,8 @@ fun Navegacao(biblioteca: Biblioteca) {
     val ciclo = LocalLifecycleOwner.current
 
     // Com o app aberto, confere a pasta do Drive ao entrar e a cada 5 minutos.
-    LaunchedEffect(pessoal.link) {
-        if (pessoal.link == null) return@LaunchedEffect
+    LaunchedEffect(pessoal.pasta) {
+        if (pessoal.pasta == null) return@LaunchedEffect
         ciclo.repeatOnLifecycle(Lifecycle.State.STARTED) { while (true) { biblioteca.atualizarEmSegundoPlano(); delay(5 * 60_000L) } }
     }
 

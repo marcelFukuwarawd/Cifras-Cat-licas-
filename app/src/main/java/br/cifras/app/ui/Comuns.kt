@@ -56,7 +56,6 @@ import java.util.Date
 
 fun contar(n: Int, um: String, varios: String) = if (n == 1) "1 $um" else "$n $varios"
 fun data(t: Long): String = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(t))
-fun tamanho(b: Long): String = if (b < 1024) "$b B" else if (b < 1024 * 1024) "${b / 1024} KB" else "%.1f MB".format(b / 1048576.0)
 
 /** Etiqueta do tom à esquerda do título. */
 @Composable

@@ -40,7 +40,6 @@ import java.io.File
 import java.net.InetAddress
 import java.net.ServerSocket
 import kotlin.concurrent.thread
-import java.util.Base64
 
 private const val CANTO = "Tom: D\nREF\nD                  A7        Bm\nLuz da estrela, vem guiar\n       G        A7      D    D7\nNosso barco sobre o mar\n\n" +
     "     G              D/F#      Em7(5-)\n1. Quando a manhã clareia o monte\nREF\n\n2. Quando a tarde cobre a serra\nEu descanso o coração\nREF"
@@ -61,39 +60,50 @@ class TelasTest {
 
     private val abertos = java.util.Collections.synchronizedList(mutableListOf<String>())
 
-    /** Servidor local que responde como o script do Drive. */
-    private fun comDrive(arquivos: MutableMap<String, Pair<String, String>>, bloco: (String) -> Unit) {
+    /** Servidor local que responde como o Google Drive: página da pasta e download dos arquivos. */
+    private fun comDrive(arquivos: MutableMap<String, Pair<String, String>>, bloco: (Biblioteca) -> Unit) {
         val s = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
         thread(isDaemon = true) {
             while (!s.isClosed) runCatching {
                 s.accept().use { c ->
                     val pedido = c.getInputStream().bufferedReader().readLine()
-                    val id = Regex("id=(\\w+)").find(pedido)?.groupValues?.get(1)
-                    if (id != null) abertos += id
-                    val r = if (id == null) arquivos.entries.joinToString(",", "{\"arquivos\":[", "]}") { (i, a) ->
-                        """{"id":"$i","nome":"${a.first}","tipo":"text/plain","tamanho":${a.second.length},"enviado":${1_790_000_000_000 + i.hashCode() * 86_400_000L},"modificado":${a.second.hashCode()}}"""
-                    } else """{"dados":"${Base64.getEncoder().encodeToString(arquivos[id]!!.second.toByteArray())}"}"""
-                    c.getOutputStream().write(("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: ${r.toByteArray().size}\r\n\r\n" + r).toByteArray())
+                    val id = Regex("id=(\\w+)").find(pedido)!!.groupValues[1]
+                    val pasta = "embeddedfolderview" in pedido
+                    if (!pasta) abertos += id
+                    fun pagina(itens: Map<String, Pair<String, String>>, extra: String = "") = "<div class=\"flip-entries\">$extra" + itens.entries.joinToString("") { (i, a) -> entrada(i, "file/d/$i/view", a.first) } + "</div>"
+                    val r = when {
+                        id == "fechada" -> null
+                        id == "PASTA" -> pagina(arquivos.filterKeys { it != "sub" }, if ("sub" in arquivos) entrada("SUB", "drive/folders/SUB", "Subpasta") else "")
+                        id == "SUB" -> pagina(arquivos.filterKeys { it == "sub" }, entrada("PASTA", "drive/folders/PASTA", "Volta"))
+                        else -> arquivos[id]!!.second
+                    }?.toByteArray()
+                    c.getOutputStream().write("HTTP/1.1 ${if (r == null) "401 Unauthorized" else "200 OK"}\r\nConnection: close\r\nContent-Length: ${r?.size ?: 0}\r\n\r\n".toByteArray() + (r ?: ByteArray(0)))
                 }
             }
         }
-        try { bloco("http://127.0.0.1:${s.localPort}/exec") } finally { s.close() }
+        val u = "http://127.0.0.1:${s.localPort}"
+        try { bloco(Biblioteca(ApplicationProvider.getApplicationContext<CifrasApp>(), Drive(u, u, u))) } finally { s.close() }
     }
+
+    private fun entrada(id: String, caminho: String, nome: String) =
+        """<div class="flip-entry" id="entry-$id"><a href="https://drive.google.com/$caminho"><div class="flip-entry-title">$nome</div></a><div class="flip-entry-last-modified"><div>6/25/22</div></div></div>"""
 
     @Test fun fluxoCompleto() {
         val app = ApplicationProvider.getApplicationContext<CifrasApp>()
-        val b = Biblioteca(app)
         val arquivos = mutableMapOf(
             "a" to ("Luz da Estrela (D).txt" to CANTO), "b" to ("Ação de Graças.txt" to "C   G\nObrigado, Senhor\n"),
-            "c" to ("04 - Vem à Mesa.txt" to "Am   E7\nVem à mesa\n"), "d" to ("Musicas do terço - 01.txt" to "C\nAve"), "e" to ("Só Letra.txt" to "Um canto sem acordes\nPara rezar"),
+            "c" to ("04 - Vem à Mesa.txt" to "Am   E7\nVem à mesa\n"), "d" to ("Musicas do terço - 01.txt" to "C\nAve"), "e" to ("Só Letra.txt" to "Um canto sem acordes\nPara rezar"), "g" to ("foto.jpg" to "x"), "sub" to ("Noite Feliz.txt" to "C\nNoite"),
         )
-        comDrive(arquivos) { link ->
-            runBlocking { b.conectar(link) }
-            assertEquals(setOf("a", "b", "c", "e"), b.musicas.value.map { it.id }.toSet()) // o terço fica de fora
+        comDrive(arquivos) { b ->
+            val recusa = runCatching { runBlocking { b.conectar("fechada") } }.exceptionOrNull()
+            assertTrue("$recusa", "Qualquer pessoa com o link" in recusa!!.message!!)
+            assertNull(b.pessoal.value.pasta)
+            runBlocking { b.conectar("PASTA") }
+            assertEquals(setOf("a", "b", "c", "e", "sub"), b.musicas.value.map { it.id }.toSet()) // o terço fica de fora
             // Música nova no Drive, outra alterada e outra apagada
             arquivos["f"] = "Zelo.txt" to "C\nNova"; arquivos["b"] = "Ação de Graças.txt" to "D   A   D\nObrigado, Senhor\n"; arquivos.remove("e")
             runBlocking { b.atualizar() }
-            assertEquals(setOf("a", "b", "c", "f"), b.musicas.value.map { it.id }.toSet())
+            assertEquals(setOf("a", "b", "c", "f", "sub"), b.musicas.value.map { it.id }.toSet())
             assertTrue(abertos.isEmpty()) // listar não baixa nenhuma letra
             // Só ao abrir a música o conteúdo vem do Drive, e nada dele fica gravado
             val aberta = runBlocking { b.abrir(b.musicas.value.first { it.id == "b" }) }
@@ -105,14 +115,13 @@ class TelasTest {
             tela.waitUntil(5000) { tela.onAllNodesWithText("Ação de Graças").fetchSemanticsNodes().isNotEmpty() }
             foto("1-lista")
             tela.onNodeWithContentDescription("Ordenar e filtrar").performClick(); tela.waitForIdle()
-            tela.onNodeWithText("Data de envio").assertIsDisplayed()
+            tela.onNodeWithText("Última edição").assertIsDisplayed()
         }
     }
 
     @Test fun musicaTomEPlaylist() {
-        val b = Biblioteca(ApplicationProvider.getApplicationContext<CifrasApp>())
-        comDrive(mutableMapOf("a" to ("Luz da Estrela (D).txt" to CANTO), "b" to ("Ação de Graças.txt" to "C   G\nObrigado, Senhor\n"))) { link ->
-            runBlocking { b.conectar(link) }
+        comDrive(mutableMapOf("a" to ("Luz da Estrela (D).txt" to CANTO), "b" to ("Ação de Graças.txt" to "C   G\nObrigado, Senhor\n"))) { b ->
+            runBlocking { b.conectar("PASTA") }
             b.criarPlaylist("Missa de Natal")
             tela.setContent { Tema { androidx.compose.material3.Surface { Navegacao(b) } } }
             tela.waitUntil(5000) { tela.onAllNodesWithText("Luz da Estrela (D)").fetchSemanticsNodes().isNotEmpty() }
@@ -152,9 +161,8 @@ class TelasTest {
     }
 
     @Test fun playlistOrdemEConexao() {
-        val b = Biblioteca(ApplicationProvider.getApplicationContext<CifrasApp>())
-        comDrive(mutableMapOf("a" to ("Alfa.txt" to "C\nUm"), "b" to ("Beta.txt" to "C\nDois"))) { link ->
-            runBlocking { b.conectar(link) }
+        comDrive(mutableMapOf("a" to ("Alfa.txt" to "C\nUm"), "b" to ("Beta.txt" to "C\nDois"))) { b ->
+            runBlocking { b.conectar("PASTA") }
             val id = b.criarPlaylist("Ensaio"); b.mudarPlaylist(id) { it.copy(musicas = listOf("a", "sumiu", "b")) }
             var conexao by androidx.compose.runtime.mutableStateOf(false)
             tela.setContent { Tema { androidx.compose.material3.Surface { if (conexao) br.cifras.app.ui.TelaConectar(b) {} else br.cifras.app.ui.TelaPlaylist(b, id, {}) {} } } }
@@ -175,19 +183,25 @@ class TelasTest {
     }
 
     @Test fun filtros() {
-        fun m(t: String, env: Long, tam: Long, f: Formato = Formato.PDF) = Musica(t, t, f, tam, env, env)
-        val l = listOf(m("Ésta", 3, 10), m("abba", 1, 30), m("Zelo", 2, 5, Formato.GOOGLE), m("04 - Bem", 4, 20))
+        fun m(t: String, dia: Long, f: Formato = Formato.PDF) = Musica(t, t, f, dia)
+        val l = listOf(m("Ésta", 3), m("abba", 1), m("Zelo", 2, Formato.GOOGLE), m("04 - Bem", 4))
         fun Filtro.t() = aplicar(l, 5).map { it.titulo }
         assertEquals(listOf("abba", "04 - Bem", "Ésta", "Zelo"), Filtro().t())
-        assertEquals(listOf("04 - Bem", "Ésta", "Zelo", "abba"), Filtro(ordem = Ordem.ENVIO, decrescente = true).t())
-        assertEquals(listOf("Zelo", "Ésta", "04 - Bem", "abba"), Filtro(ordem = Ordem.TAMANHO).t())
+        assertEquals(listOf("04 - Bem", "Ésta", "Zelo", "abba"), Filtro(ordem = Ordem.MODIFICADO, decrescente = true).t())
         assertEquals(listOf("Ésta"), Filtro(letra = 'E').t())
         assertEquals(listOf("Ésta"), Filtro(busca = "ESTA").t())
         assertEquals(listOf("Zelo"), Filtro(formatos = setOf(Formato.GOOGLE)).t())
     }
 
-    @Test fun linkDaConexao() {
-        assertEquals("https://script.google.com/macros/s/AKf-x_1/exec", Drive.linkValido(" https://script.google.com/macros/s/AKf-x_1/exec?x=1 "))
-        assertNull(Drive.linkValido("https://exemplo.com/macros/s/1/exec"))
+    /** PASTA_REAL=código [DOC_REAL=código]: confere com o Google de verdade. */
+    @Test fun driveDeVerdade() {
+        val pasta = System.getenv("PASTA_REAL") ?: return
+        runBlocking {
+            val l = Drive().listar(pasta)
+            println("REAL ${l.size} ${l.groupingBy { it.formato }.eachCount()} sem data: ${l.count { it.modificado == 0L }}")
+            val b = Biblioteca(ApplicationProvider.getApplicationContext<CifrasApp>()); b.conectar(pasta)
+            val amostra = l.groupBy { it.formato }.flatMap { it.value.take(4) } + listOfNotNull(System.getenv("DOC_REAL")?.let { Musica(it, "Doc", Formato.GOOGLE, 0) })
+            for (m in amostra) println("REAL ${m.formato} ${m.nome}: " + runCatching { "${b.abrir(m).cifra.linhas.size} linhas" }.getOrElse { it.toString() })
+        }
     }
 }

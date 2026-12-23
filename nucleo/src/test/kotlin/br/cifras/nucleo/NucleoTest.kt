@@ -171,4 +171,27 @@ class SeguidorTest {
         assertEquals(linha("Nosso barco", 1), s.cantar("nosso barco sobre o mar"))
         assertEquals(linha("Nosso barco", 0), v.cantar("nosso barco sobre o mar"))
     }
+
+    @Test fun linkDaPasta() {
+        val id = "1AbC-dEf_GhIjKlMnOpQrStUv"
+        for (l in listOf("https://drive.google.com/drive/folders/$id", " Veja: https://drive.google.com/drive/u/0/folders/$id?usp=drive_link\n", "https://drive.google.com/drive/mobile/folders/$id?usp=sharing", "https://drive.google.com/open?id=$id&usp=drive_fs"))
+            assertEquals(id, PastaPublica.idDoLink(l))
+        for (l in listOf("", "https://drive.google.com/file/d/$id/view", "https://exemplo.com/drive/folders/$id", "https://drive.google.com/drive/my-drive")) assertEquals(null, PastaPublica.idDoLink(l))
+    }
+
+    @Test fun paginaDaPasta() {
+        fun entrada(id: String, link: String, nome: String, data: String, mime: String = "") = """<div class="flip-entry" id="entry-$id" tabindex="0" role="link"><div class="flip-entry-info"><a href="$link" target="_blank"><div class="flip-entry-list-icon"><img src="https://drive-thirdparty.googleusercontent.com/16/type/$mime" alt=""/></div><div class="flip-entry-title">$nome</div></a></div><div class="flip-entry-last-modified"><div>$data</div></div></div>"""
+        val hoje = java.time.LocalDate.of(2026, 1, 10)
+        val itens = PastaPublica.ler("<html><div class=\"flip-entries\">" +
+            entrada("a", "https://docs.google.com/document/d/a/edit?usp=drive_web", "M&atilde;e &amp; Filho &#39;C&#39;".replace("&atilde;", "ã"), "6/25/22") +
+            entrada("b", "https://drive.google.com/file/d/b/view?usp=drive_web", "Glória", "Dec 3", "application/pdf") +
+            entrada("c", "https://drive.google.com/drive/folders/c", "Natal", "3:15 pm") +
+            entrada("d", "https://docs.google.com/spreadsheets/d/d/edit", "Escala", "?"), hoje)!!
+        assertEquals(listOf("Mãe & Filho 'C'", "Glória", "Natal", "Escala"), itens.map { it.nome })
+        assertEquals(listOf(ItemPasta.Tipo.DOCUMENTO, ItemPasta.Tipo.ARQUIVO, ItemPasta.Tipo.PASTA, ItemPasta.Tipo.OUTRO), itens.map { it.tipo })
+        assertEquals(listOf("2022-06-25", "2025-12-03", "2026-01-10", "1970-01-01"), itens.map { java.time.Instant.ofEpochMilli(it.modificado).toString().take(10) })
+        assertEquals("application/pdf", itens[1].mime)
+        assertEquals(null, PastaPublica.ler("<!DOCTYPE html><title>Sign in</title>"))
+        assertEquals(emptyList<ItemPasta>(), PastaPublica.ler("<div class=\"flip-entries\"></div>"))
+    }
 }

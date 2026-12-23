@@ -1,9 +1,9 @@
 # Cifras Católicas
 
-Aplicativo Android para ler e tocar as cifras de uma pasta do Google Drive (`Musica_Catolicas`).
+Aplicativo Android para ler e tocar as cifras de uma pasta do Google Drive.
 
 - **Sempre online:** a lista e as letras vêm da pasta. O conteúdo das músicas não é gravado no aparelho.
-- **Biblioteca:** ordem alfabética, lupa, filtro por letra, data de envio, tamanho e formato.
+- **Biblioteca:** ordem alfabética, lupa, filtro por letra, data de edição e formato.
 - **Leitura:** Google Docs, PDF, Word (`.doc`/`.docx`), ODT, RTF e TXT. Cada acorde fica sobre a mesma sílaba do arquivo.
 - **Tom:** sobe e desce de meio em meio tom. O tom original aparece em dourado.
 - **Seguir o canto:** reconhece a voz no próprio aparelho e rola a tela até o verso cantado.
@@ -11,11 +11,11 @@ Aplicativo Android para ler e tocar as cifras de uma pasta do Google Drive (`Mus
 
 Arquivos com "terço" no nome ficam de fora.
 
-## Conectar à pasta
+## Escolher a pasta
 
-No app: menu ⋮ > *Conexão com o Google Drive*. O leitor instalado na conta do dono da pasta está em
-[`app/src/main/assets/google-drive.gs`](app/src/main/assets/google-drive.gs) e só lê arquivos.
-O link gerado vale como senha da pasta: não o publique.
+No Google Drive, compartilhe a pasta com "Qualquer pessoa com o link" (Leitor) e cole o link no app.
+O app só lê: usa a página pública da pasta e o download dos arquivos, sem conta nem chave.
+O Google não informa ali o tamanho nem a data de envio, só o dia da última edição.
 
 ## Gerar o APK
 

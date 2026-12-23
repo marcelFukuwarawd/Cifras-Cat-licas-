@@ -8,7 +8,6 @@ import android.os.ParcelFileDescriptor
 import br.cifras.nucleo.Extratores
 import br.cifras.nucleo.LeitorCifra
 import br.cifras.nucleo.MontadorPdf
-import br.cifras.nucleo.entraNaBiblioteca
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
@@ -38,7 +37,7 @@ sealed interface Andamento {
  * Acesso à pasta do Drive. Nenhuma letra ou cifra é gravada no aparelho: o arquivo guarda só a lista
  * de nomes (para a tela inicial abrir na hora) e o que é do usuário, como playlists e tons escolhidos.
  */
-class Biblioteca(private val contexto: Context) {
+class Biblioteca(private val contexto: Context, private val drive: Drive = Drive()) {
     private val arqLista = File(contexto.filesDir, "lista.json")
     private val arqPessoal = File(contexto.filesDir, "pessoal.json")
     private val json = Json { ignoreUnknownKeys = true }
@@ -83,21 +82,21 @@ class Biblioteca(private val contexto: Context) {
 
     fun apagarPlaylist(id: String) = mudar { p -> p.copy(playlists = p.playlists.filter { it.id != id }) }
 
-    /** Confere o link lendo a pasta antes de guardá-lo; lança [ErroDrive] se não servir. */
-    suspend fun conectar(link: String) {
-        receber(Drive(link).listar())
-        mudar { it.copy(link = link) }
+    /** Confere a pasta antes de guardá-la; lança [ErroDrive] se não servir. */
+    suspend fun conectar(pasta: String) {
+        receber(drive.listar(pasta))
+        mudar { it.copy(pasta = pasta) }
     }
 
     fun atualizarEmSegundoPlano() { escopo.launch { atualizar() } }
 
     /** Relê a lista da pasta: músicas novas aparecem, as apagadas somem. */
     suspend fun atualizar() {
-        val link = _pessoal.value.link ?: return
+        val pasta = _pessoal.value.pasta ?: return
         if (!atualizacao.tryLock()) return
         _andamento.value = Andamento.Atualizando
         try {
-            receber(Drive(link).listar())
+            receber(drive.listar(pasta))
             _andamento.value = Andamento.Parado
         } catch (e: CancellationException) {
             _andamento.value = Andamento.Parado
@@ -111,35 +110,28 @@ class Biblioteca(private val contexto: Context) {
         }
     }
 
-    private fun receber(remotos: List<ArquivoRemoto>) {
-        val lista = remotos.filter { entraNaBiblioteca(it.nome) }.map { Musica(it.id, it.nome, formato(it), it.tamanho, it.enviado, it.modificado) }
+    private fun receber(lista: List<Musica>) {
         // Uma lista vazia é quase sempre engano; não limpa a tela por causa dela.
-        if (lista.isEmpty()) throw ErroDrive("A pasta do Google Drive não tem músicas em formato de texto.")
+        if (lista.isEmpty()) throw ErroDrive("Não encontrei músicas em formato de texto nessa pasta.")
         _musicas.value = lista
+        // O Google informa só o dia da edição: relê do Drive o que for aberto daqui em diante.
+        synchronized(abertas) { abertas.clear() }
         gravar(arqLista, json.encodeToString(lista))
-    }
-
-    private fun formato(r: ArquivoRemoto) = when {
-        r.tipo.startsWith("application/vnd.google-apps") -> Formato.GOOGLE
-        r.tipo == "application/pdf" || r.nome.endsWith(".pdf", true) -> Formato.PDF
-        r.tipo == "text/plain" -> Formato.TEXTO
-        else -> Formato.WORD
     }
 
     fun dispensarAviso() { _andamento.update { if (it is Andamento.Falhou) Andamento.Parado else it } }
 
     /** Busca o arquivo no Drive e monta a cifra. */
     suspend fun abrir(m: Musica): Conteudo {
-        val chave = "${m.id}@${m.modificado}"
-        synchronized(abertas) { abertas[chave] }?.let { return it }
-        val dados = Drive(_pessoal.value.link ?: throw ErroDrive("Conecte o aplicativo ao Google Drive.")).baixar(m.id)
+        synchronized(abertas) { abertas[m.id] }?.let { return it }
+        val dados = drive.baixar(m)
         val conteudo = withContext(Dispatchers.Default) {
             val ehPdf = dados.size > 4 && String(dados, 0, 4, Charsets.ISO_8859_1) == "%PDF"
             val texto = if (ehPdf) textoDoPdf(dados) else Extratores.extrair(m.nome, dados)
             val escaneado = ehPdf && texto.count { it.isLetter() } < 20
             Conteudo(LeitorCifra.ler(texto, m.titulo), if (escaneado) desenharPaginas(dados) else emptyList())
         }
-        synchronized(abertas) { abertas[chave] = conteudo }
+        synchronized(abertas) { abertas[m.id] = conteudo }
         return conteudo
     }
 
