@@ -9,3 +9,4 @@ local.properties
 *.keystore
 assinatura.properties
 app/src/main/assets/modelo-pt/
+entrega/

@@ -75,6 +75,16 @@ class BibliotecaTest {
     }
 }
 
+class VersoIgualAoTituloTest {
+    @Test fun primeiroVersoNaoSomeComOTitulo() {
+        fun versos(t: String) = LeitorCifra.ler(t, "Vem luz do dia (D)").linhas.filter { it.tipo == TipoLinha.LETRA }.map { it.texto }
+        assertEquals(listOf("Vem luz do dia", "Clareia"), versos("Vem luz do dia\nTom: D\nREF\nD    A\nVem luz do dia\nG\nClareia"))
+        assertEquals(listOf("Vem luz do dia", "Clareia"), versos("D    A\nVem luz do dia\nG\nClareia"))
+        assertEquals(listOf("Vem luz do dia", "Clareia"), versos("Vem luz do dia\nClareia")) // só letra, sem título
+        assertEquals(listOf("Vem luz do dia", "Clareia"), versos("  Vem luz do dia\n\nVem luz do dia\nClareia"))
+    }
+}
+
 class ExtratoresTest {
     @Test fun leTodosOsFormatosDeTexto() {
         for (ext in listOf("doc", "docx", "rtf", "odt")) {

@@ -17,17 +17,17 @@ data class Cifra(val linhas: List<Linha>, val tomOriginal: Tom?) {
 object LeitorCifra {
     private val TOKEN = Regex("\\S+")
     private val NEUTRO = Regex("[|/%.,+\\-–—:()\\[\\]*~]+|\\(?\\d{1,2}[xX]\\)?|\\(?[xX]\\d{1,2}\\)?|\\(?bis\\)?", RegexOption.IGNORE_CASE)
-    private val ROTULO = Regex("^\\s*(?:\\[[^\\]]{2,40}]|\\(?[\\p{L}][\\p{L}\\d ºª\\-]{1,24}:)\\s*")
+    private val ROTULO = Regex("^\\s*(?:\\[[^\\]]{2,40}\\]|\\(?[\\p{L}][\\p{L}\\d ºª\\-]{1,24}:)\\s*")
     private val TAB = Regex("^\\s*[A-Ga-g]?[#b]?\\s*[|:)\\]]?[-|\\dhpbrsxX/\\\\~()^*. ]{6,}$")
     private const val NOMES_SECAO =
         "intro(?:du[cç][aã]o)?|ref|refr\\p{L}{1,3}o|estribilho|ponte|estrofe|verso|pr[eé][- ]?refr[aã]o|p[oó]s[- ]?refr[aã]o|final|solo|parte|interl[uú]dio|instrumental|coda"
-    private val SECAO = Regex("^\\s*(?:\\[([^\\]]{2,40})]|\\(?((?:$NOMES_SECAO)(?:\\s+[\\divxa-e]{1,3})?)\\s*[:.]?\\)?)\\s*(\\(?\\d{1,2}[xX]\\)?)?\\s*$", RegexOption.IGNORE_CASE)
+    private val SECAO = Regex("^\\s*(?:\\[([^\\]]{2,40})\\]|\\(?((?:$NOMES_SECAO)(?:\\s+[\\divxa-e]{1,3})?)\\s*[:.]?\\)?)\\s*(\\(?\\d{1,2}[xX]\\)?)?\\s*$", RegexOption.IGNORE_CASE)
     private val REFRAO = Regex("ref|refr\\p{L}{1,3}o|estribilho", RegexOption.IGNORE_CASE)
     private val TOM = Regex("^\\s*(?:tom|key)\\s*(?:original)?\\s*[:=\\-]\\s*([A-G][#b♯♭]?m?)(?![\\p{L}\\d]).*$", RegexOption.IGNORE_CASE)
     private val FORMA = Regex("(?:forma|shape)[^\\n]*?\\s([A-G][#b♯♭]?m?)\\s*\\)?\\s*$")
     private val NOTA = Regex("^\\s*(?:capo(?:traste)?|afina[cç][aã]o|ritmo|bpm|compasso)\\b.*", RegexOption.IGNORE_CASE)
-    private val EMBUTIDO = Regex("\\[([^\\]\\s]{1,14})]")
-    private val DIRETIVA = Regex("^\\s*\\{\\s*([\\w_]+)\\s*:?\\s*(.*?)\\s*}\\s*$")
+    private val EMBUTIDO = Regex("\\[([^\\]\\s]{1,14})\\]")
+    private val DIRETIVA = Regex("^\\s*\\{\\s*([\\w_]+)\\s*:?\\s*(.*?)\\s*\\}\\s*$")
 
     private fun ehTablatura(linha: String) = TAB.matches(linha) && linha.contains("--")
 
@@ -82,19 +82,21 @@ object LeitorCifra {
 
     private val ENFEITE = Regex("[\\s_=*–—-]{4,}")
 
-    /** Tira do topo a moldura e o título, que o app já mostra na barra. */
+    /**
+     * Tira a moldura e o título do topo, que o app já mostra na barra. Muitas músicas começam com um
+     * verso igual ao título: só sai a primeira ocorrência, antes de qualquer acorde e se não emendar em letra.
+     */
     private fun semCabecalho(linhas: List<String>, titulo: String): List<String> {
         fun chave(s: String) = s.semAcentos().filter { it.isLetter() }
         val nome = chave(titulo)
-        var vistas = 0
-        return linhas.filter { l ->
-            if (l.isBlank()) return@filter true
-            vistas++
-            val k = chave(l)
-            val ehTitulo = vistas <= 6 && k.length >= 3 && nome.isNotEmpty() && acordesDaLinha(l) == null &&
-                (k == nome || (nome.startsWith(k) && k.length * 2 >= nome.length) || (k.startsWith(nome) && l.contains("__")))
-            !ENFEITE.matches(l) && !ehTitulo
+        val semMoldura = linhas.filter { it.isBlank() || !ENFEITE.matches(it) }
+        val topo = semMoldura.indices.filter { semMoldura[it].isNotBlank() }.take(4).takeWhile { acordesDaLinha(semMoldura[it]) == null }
+        val doTitulo = topo.firstOrNull { i ->
+            val k = chave(semMoldura[i])
+            val igual = k.length >= 3 && (k == nome || (nome.startsWith(k) && k.length * 2 >= nome.length) || (k.startsWith(nome) && nome.isNotEmpty() && semMoldura[i].contains("__")))
+            igual && !semMoldura.getOrElse(i + 1) { "" }.let(::ehLetra)
         }
+        return semMoldura.filterIndexed { i, _ -> i != doTitulo }
     }
 
     private fun ehRefrao(l: Linha) = l.tipo == TipoLinha.SECAO && l.texto.startsWith("Refrão")
