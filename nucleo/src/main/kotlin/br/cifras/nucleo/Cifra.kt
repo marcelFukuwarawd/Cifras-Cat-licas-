@@ -159,7 +159,10 @@ object LeitorCifra {
                 if (!temRotulo && seguinte != null && ehLetra(seguinte)) {
                     saida += linhaDeLetra(seguinte, acordes)
                     i++
-                } else saida += Linha(TipoLinha.ACORDES, linha.trim(), acordes)
+                } else {
+                    val recuo = linha.indexOfFirst { !it.isWhitespace() }
+                    saida += Linha(TipoLinha.ACORDES, linha.drop(recuo), acordes.map { it.copy(coluna = it.coluna - recuo) })
+                }
                 continue
             }
             val secao = SECAO.matchEntire(linha)

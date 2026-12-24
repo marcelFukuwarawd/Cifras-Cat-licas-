@@ -194,4 +194,27 @@ class SeguidorTest {
         assertEquals(null, PastaPublica.ler("<!DOCTYPE html><title>Sign in</title>"))
         assertEquals(emptyList<ItemPasta>(), PastaPublica.ler("<div class=\"flip-entries\"></div>"))
     }
+
+    @Test fun linhaSoDeAcordesComRecuo() {
+        val l = LeitorCifra.ler("          G        A7   D\n\nSem letra colada").linhas.first()
+        assertEquals(TipoLinha.ACORDES, l.tipo)
+        for (a in l.acordes) assertEquals(a.texto, l.texto.substring(a.coluna, a.coluna + a.texto.length))
+    }
+
+    /** Quebra de linha no começo do parágrafo da letra: os acordes de cima continuam sendo dela. */
+    @Test fun quebraSoltaEntreAcordesELetra() {
+        fun p(vararg partes: String) = "<w:p><w:r>" + partes.joinToString("<w:br/>") { "<w:t xml:space=\"preserve\">$it</w:t>" } + "</w:r></w:p>"
+        fun ler(corpo: String): List<Linha> {
+            val zip = java.io.ByteArrayOutputStream()
+            java.util.zip.ZipOutputStream(zip).use { z -> z.putNextEntry(java.util.zip.ZipEntry("word/document.xml")); z.write("<w:document xmlns:w=\"w\"><w:body>$corpo</w:body></w:document>".toByteArray()) }
+            return LeitorCifra.ler(Extratores.extrair("a.docx", zip.toByteArray())).linhas
+        }
+        val esperado = ler(p("     G       D") + p("Canta minha voz"))
+        assertEquals(TipoLinha.LETRA, esperado.single().tipo)
+        assertEquals(listOf("G", "D"), esperado.single().acordes.map { it.texto })
+        assertEquals(esperado, ler(p("     G       D") + p("", "Canta minha voz")))
+        assertEquals(esperado, ler(p("     G       D", "") + p("Canta minha voz")))
+        // Parágrafo vazio de verdade: introdução separada da letra
+        assertEquals(listOf(TipoLinha.ACORDES, TipoLinha.VAZIA, TipoLinha.LETRA), ler(p("G   D") + p("") + p("Canta minha voz")).map { it.tipo })
+    }
 }

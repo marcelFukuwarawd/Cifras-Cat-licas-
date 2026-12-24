@@ -40,7 +40,7 @@ object Extratores {
         }
         partes["word/document.xml"]?.let { doc ->
             val estilos = EstilosDocx().also { p -> partes["word/styles.xml"]?.let { xml(it, p) } }
-            return Alinhador.alinhar(LeitorDocx(estilos).also { xml(doc, it) }.linhas).joinToString("\n")
+            return Alinhador.alinhar(LeitorDocx(estilos).also { xml(doc, it) }.semQuebrasSoltas()).joinToString("\n")
         }
         val odt = partes["content.xml"] ?: throw IllegalArgumentException("Documento sem texto")
         return LeitorOdt().also { xml(odt, it) }.resultado()
@@ -93,12 +93,32 @@ object Extratores {
 
     private class LeitorDocx(private val estilos: EstilosDocx) : DefaultHandler() {
         val linhas = mutableListOf<Alinhador.LinhaMedida>()
+        private val quebrasSoltas = mutableSetOf<Alinhador.LinhaMedida>()
         private val atual = Alinhador.Medidor()
         private var emTexto = false
         private var emTrecho = false
+        private var inicioDoParagrafo = 0
         private var ignorar = 0
         private var paragrafo = estilos.fonte(null)
         private var fonte = paragrafo
+
+        /**
+         * Com entrelinha apertada, uma quebra solta no começo ou no fim do parágrafo quase não aparece no documento.
+         * Entre os acordes e a letra deles, ela não pode separar os dois. Um parágrafo vazio continua separando.
+         */
+        fun semQuebrasSoltas(): List<Alinhador.LinhaMedida> = linhas.filterIndexed { i, l ->
+            val acima = linhas.getOrNull(i - 1)?.texto.orEmpty()
+            val abaixo = linhas.getOrNull(i + 1)?.texto.orEmpty()
+            !(l in quebrasSoltas && abaixo.isNotBlank() && LeitorCifra.acordesDaLinha(acima) != null && LeitorCifra.acordesDaLinha(abaixo) == null)
+        }
+
+        private fun fecharParagrafo() {
+            linhas += atual.fechar()
+            val dele = linhas.subList(inicioDoParagrafo, linhas.size)
+            if (dele.any { it.texto.isNotBlank() }) dele.filterTo(quebrasSoltas) { it.texto.isBlank() }
+            inicioDoParagrafo = linhas.size
+        }
+
         override fun startElement(u: String?, l: String?, q: String, a: Attributes) {
             if (q == "mc:Fallback") ignorar++
             if (ignorar > 0) return
@@ -116,7 +136,7 @@ object Extratores {
         override fun endElement(u: String?, l: String?, q: String) {
             if (q == "mc:Fallback") ignorar--
             if (ignorar > 0) return
-            when (q) { "w:t" -> emTexto = false; "w:r" -> emTrecho = false; "w:p" -> linhas += atual.fechar() }
+            when (q) { "w:t" -> emTexto = false; "w:r" -> emTrecho = false; "w:p" -> fecharParagrafo() }
         }
         override fun characters(c: CharArray, i: Int, n: Int) {
             if (emTexto && ignorar == 0) for (k in i until i + n) atual.por(c[k], fonte.corpo!!, fonte.negrito!!, fonte.mono!!)
