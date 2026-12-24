@@ -50,12 +50,12 @@ object Extratores {
         SAXParserFactory.newInstance().apply { isNamespaceAware = false }.newSAXParser().parse(ByteArrayInputStream(dados), leitor)
     }
 
-    private data class Fonte(val corpo: Double? = null, val mono: Boolean? = null, val negrito: Boolean? = null) {
-        fun sobre(base: Fonte) = Fonte(corpo ?: base.corpo, mono ?: base.mono, negrito ?: base.negrito)
+    private data class Fonte(val corpo: Double? = null, val familia: Medidas.Fonte? = null, val negrito: Boolean? = null) {
+        fun sobre(base: Fonte) = Fonte(corpo ?: base.corpo, familia ?: base.familia, negrito ?: base.negrito)
         fun com(q: String, a: Attributes): Fonte = when (q) {
             "w:sz" -> copy(corpo = a.getValue("w:val")?.toDoubleOrNull()?.div(2) ?: corpo)
             "w:b" -> copy(negrito = a.getValue("w:val") !in setOf("0", "false", "off"))
-            "w:rFonts" -> copy(mono = a.getValue("w:ascii")?.let(Alinhador::ehMonoespacada) ?: mono)
+            "w:rFonts" -> copy(familia = a.getValue("w:ascii")?.let(Medidas::fonte) ?: familia)
             else -> this
         }
     }
@@ -73,7 +73,7 @@ object Extratores {
             var f = Fonte()
             var e = estilo ?: paragrafoPadrao
             repeat(20) { e?.let { f = f.sobre(estilos[it] ?: Fonte()); e = pais[it] } }
-            return f.sobre(padrao).sobre(Fonte(11.0, false, false))
+            return f.sobre(padrao).sobre(Fonte(11.0, Medidas.Fonte.ARIAL, false))
         }
         fun soDoEstilo(estilo: String): Fonte = estilos[estilo] ?: Fonte()
 
@@ -91,6 +91,8 @@ object Extratores {
         override fun endElement(u: String?, l: String?, q: String) { if (q == "w:docDefaults") emPadrao = false; if (q == "w:style") id = null }
     }
 
+    private val ESPALHADOS = Regex(" {10,}\\S")
+
     private class LeitorDocx(private val estilos: EstilosDocx) : DefaultHandler() {
         val linhas = mutableListOf<Alinhador.LinhaMedida>()
         private val quebrasSoltas = mutableSetOf<Alinhador.LinhaMedida>()
@@ -98,18 +100,27 @@ object Extratores {
         private var emTexto = false
         private var emTrecho = false
         private var inicioDoParagrafo = 0
+        private var margem = 0.0
         private var ignorar = 0
         private var paragrafo = estilos.fonte(null)
         private var fonte = paragrafo
 
         /**
          * Com entrelinha apertada, uma quebra solta no começo ou no fim do parágrafo quase não aparece no documento.
-         * Entre os acordes e a letra deles, ela não pode separar os dois. Um parágrafo vazio continua separando.
+         * Entre os acordes e a letra deles, ela não pode separar os dois. Até dois parágrafos vazios também não separam
+         * acordes espalhados sobre a letra; já os juntinhos, como os de uma introdução, continuam à parte.
          */
-        fun semQuebrasSoltas(): List<Alinhador.LinhaMedida> = linhas.filterIndexed { i, l ->
-            val acima = linhas.getOrNull(i - 1)?.texto.orEmpty()
-            val abaixo = linhas.getOrNull(i + 1)?.texto.orEmpty()
-            !(l in quebrasSoltas && abaixo.isNotBlank() && LeitorCifra.acordesDaLinha(acima) != null && LeitorCifra.acordesDaLinha(abaixo) == null)
+        fun semQuebrasSoltas(): List<Alinhador.LinhaMedida> {
+            val fora = mutableSetOf<Int>()
+            for (i in linhas.indices) {
+                val acordes = linhas[i].texto
+                if (LeitorCifra.acordesDaLinha(acordes) == null) continue
+                val vazias = linhas.drop(i + 1).takeWhile { it.texto.isBlank() }
+                val abaixo = linhas.getOrNull(i + 1 + vazias.size)?.texto ?: continue
+                if (vazias.isEmpty() || vazias.size > 2 || LeitorCifra.acordesDaLinha(abaixo) != null) continue
+                if (vazias.singleOrNull() in quebrasSoltas || ESPALHADOS.containsMatchIn(acordes.trimEnd())) vazias.indices.forEach { fora += i + 1 + it }
+            }
+            return linhas.filterIndexed { i, _ -> i !in fora }
         }
 
         private fun fecharParagrafo() {
@@ -123,13 +134,18 @@ object Extratores {
             if (q == "mc:Fallback") ignorar++
             if (ignorar > 0) return
             when (q) {
-                "w:p" -> paragrafo = estilos.fonte(null)
+                "w:p" -> { paragrafo = estilos.fonte(null); margem = 0.0; atual.recuo = 0.0 }
+                "w:ind" -> {
+                    fun pontos(nome: String) = (a.getValue("w:$nome")?.toDoubleOrNull() ?: 0.0) / 20
+                    margem = pontos("left") + pontos("start")
+                    atual.recuo = margem + pontos("firstLine") - pontos("hanging")
+                }
                 "w:pStyle" -> paragrafo = estilos.fonte(a.getValue("w:val"))
                 "w:r" -> { emTrecho = true; fonte = paragrafo }
                 "w:rStyle" -> if (emTrecho) fonte = estilos.soDoEstilo(a.getValue("w:val")).sobre(fonte)
                 "w:t" -> emTexto = true
                 "w:tab" -> if (emTrecho) atual.por('\t') // fora de um trecho é definição de parada
-                "w:br", "w:cr" -> linhas += atual.fechar()
+                "w:br", "w:cr" -> { linhas += atual.fechar(); atual.recuo = margem }
                 else -> if (emTrecho) fonte = fonte.com(q, a)
             }
         }
@@ -139,7 +155,7 @@ object Extratores {
             when (q) { "w:t" -> emTexto = false; "w:r" -> emTrecho = false; "w:p" -> fecharParagrafo() }
         }
         override fun characters(c: CharArray, i: Int, n: Int) {
-            if (emTexto && ignorar == 0) for (k in i until i + n) atual.por(c[k], fonte.corpo!!, fonte.negrito!!, fonte.mono!!)
+            if (emTexto && ignorar == 0) for (k in i until i + n) atual.por(c[k], fonte.corpo!!, fonte.negrito!!, fonte.familia!!)
         }
     }
 

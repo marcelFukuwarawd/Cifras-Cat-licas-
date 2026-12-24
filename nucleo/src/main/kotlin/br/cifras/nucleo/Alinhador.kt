@@ -34,16 +34,21 @@ object Alinhador {
     }
 
     /** Acumula caracteres com sua fonte e guarda onde cada um cai na linha, em pontos. */
-    class Medidor {
+    internal class Medidor {
         private val sb = StringBuilder()
         private val xs = mutableListOf<Double>()
         private var pos = 0.0
         val vazio: Boolean get() = sb.isEmpty()
 
-        fun por(c: Char, corpo: Double = 11.0, negrito: Boolean = false, monoespacada: Boolean = false) {
-            sb.append(if (c == '\t' || c == '\u00A0') ' ' else c)
+        /** Distância da margem até o começo da linha, em pontos. */
+        var recuo = 0.0
+
+        fun por(c: Char, corpo: Double = 11.0, negrito: Boolean = false, fonte: Medidas.Fonte = Medidas.Fonte.ARIAL) {
+            if (invisivel(c)) return
+            if (sb.isEmpty()) pos = recuo
+            sb.append(if (c == '\t' || espaco(c)) ' ' else c)
             xs += pos
-            pos = if (c == '\t') (Math.floor(pos / TABULACAO + 1e-6) + 1) * TABULACAO else pos + Medidas.largura(c, corpo, negrito, monoespacada)
+            pos = if (c == '\t') (Math.floor(pos / TABULACAO + 1e-6) + 1) * TABULACAO else pos + Medidas.largura(c, corpo, negrito, fonte)
         }
 
         fun fechar(): LinhaMedida = LinhaMedida(sb.toString(), xs.toDoubleArray()).also { sb.clear(); xs.clear(); pos = 0.0 }
@@ -139,7 +144,7 @@ object MontadorPdf {
             val vao = g.x - fim
             val espaco = 0.5 * g.corpo
             if (vao > limite * g.corpo) repeat(maxOf(1, Math.round(vao / espaco).toInt())) { k -> sb.append(' '); xs += fim + k * espaco }
-            g.texto.forEachIndexed { k, c -> sb.append(c); xs += g.x + g.largura * k / g.texto.length }
+            g.texto.forEachIndexed { k, c -> if (!invisivel(c)) sb.append(if (espaco(c)) ' ' else c) else return@forEachIndexed; xs += g.x + g.largura * k / g.texto.length }
             fim = g.x + g.largura
         }
         return Alinhador.LinhaMedida(sb.toString(), xs.toDoubleArray())

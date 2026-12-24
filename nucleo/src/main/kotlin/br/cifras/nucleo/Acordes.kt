@@ -40,7 +40,7 @@ object Acordes {
 
     /** Tira parênteses soltos em volta do acorde, como em "(Em" ou "(C)". */
     fun limpar(texto: String): String {
-        var t = texto.trim().trimEnd(',', ';')
+        var t = texto.trim().trimEnd(',', ';', '.')
         if (t.startsWith("(")) t = t.drop(1)
         if (t.endsWith(")") && t.count { it == '(' } < t.count { it == ')' }) t = t.dropLast(1)
         return t

@@ -27,9 +27,11 @@ fun Cifra.desenhar(): String = "tom=${tomOriginal?.nome}\n" + linhas.joinToStrin
 class Amostras {
     @Test fun mostrar() {
         val pasta = System.getenv("AMOSTRAS") ?: return
+        // nomes.tsv (opcional): código do arquivo e nome dele no Drive
+        val titulos = File(pasta, "nomes.tsv").takeIf { it.exists() }?.readLines().orEmpty().associate { it.substringBefore('\t') to tituloDoArquivo(it.substringAfter('\t')) }
         File(pasta).listFiles()!!.filter { it.extension in setOf("pdf", "docx", "doc", "rtf", "odt") }.sorted().forEach { f ->
             val texto = if (f.extension == "pdf") MontadorPdf.montar(glifosDoPdf(f.readBytes())) else Extratores.extrair(f.name, f.readBytes())
-            println("######## ${f.name}\n" + LeitorCifra.ler(texto, f.nameWithoutExtension).desenhar())
+            println("######## ${f.name}\n" + LeitorCifra.ler(texto, titulos[f.nameWithoutExtension] ?: f.nameWithoutExtension).desenhar())
         }
     }
 }
@@ -45,10 +47,10 @@ class PosicoesReais {
             val real = pares(LeitorCifra.ler(MontadorPdf.montar(glifosDoPdf(pdf.readBytes()))))
             val nosso = pares(LeitorCifra.ler(Extratores.extrair("a.docx", File(docs, pdf.nameWithoutExtension + ".docx").readBytes())))
             fun chave(l: Linha) = l.texto.filter { it.isLetter() } + l.acordes.joinToString { it.texto }
-            val porChave = real.groupBy(::chave)
+            val porChave = real.groupBy(::chave).mapValues { ArrayDeque(it.value) } // versos repetidos, na ordem
             var t = 0; var ig = 0
             nosso.forEach { n ->
-                val r = porChave[chave(n)]?.firstOrNull() ?: return@forEach
+                val r = porChave[chave(n)]?.removeFirstOrNull() ?: return@forEach
                 // coluna medida em letras à esquerda, imune a espaços repetidos
                 fun pos(l: Linha, a: AcordePos) = l.texto.take(a.coluna).count { !it.isWhitespace() }
                 n.acordes.zip(r.acordes).forEach { (x, y) ->

@@ -17,6 +17,8 @@ data class Cifra(val linhas: List<Linha>, val tomOriginal: Tom?) {
 object LeitorCifra {
     private val TOKEN = Regex("\\S+")
     private val NEUTRO = Regex("[|/%.,+\\-–—:()\\[\\]*~]+|\\(?\\d{1,2}[xX]\\)?|\\(?[xX]\\d{1,2}\\)?|\\(?bis\\)?", RegexOption.IGNORE_CASE)
+    /** Avisos que acompanham os acordes ("2x", "final") e aparecem junto deles. */
+    private val AVISO = Regex("\\(?(?:\\d{1,2}\\s?[xX]|[xX]\\d{1,2}|bis|final)\\)?", RegexOption.IGNORE_CASE)
     private val ROTULO = Regex("^\\s*(?:\\[[^\\]]{2,40}\\]|\\(?[\\p{L}][\\p{L}\\d ºª\\-]{1,24}:)\\s*")
     private val TAB = Regex("^\\s*[A-Ga-g]?[#b]?\\s*[|:)\\]]?[-|\\dhpbrsxX/\\\\~()^*. ]{6,}$")
     private const val NOMES_SECAO =
@@ -40,6 +42,7 @@ object LeitorCifra {
             val t = m.value
             when {
                 Acordes.ehAcorde(t) -> achados += AcordePos(m.range.first, t)
+                inicio == 0 && achados.isNotEmpty() && AVISO.matches(t) -> achados += AcordePos(m.range.first, t)
                 NEUTRO.matches(t) -> {}
                 // "A    7": o complemento escapou do acorde ao ajustar os espaços
                 achados.isNotEmpty() && Regex("7M?|9|m7?").matches(t) -> achados[achados.lastIndex] = achados.last().let { it.copy(texto = it.texto + t) }
@@ -80,6 +83,8 @@ object LeitorCifra {
         if (letra.isBlank()) listOf(topo.toString()) else listOf(topo.toString(), letra.toString())
     }
 
+    /** Moldura que ficou na mesma linha do título: "Noite Feliz        _      ______". */
+    private val MOLDURA_NO_FIM = Regex("\\s{3,}_[_\\s]*$")
     private val ENFEITE = Regex("[\\s_=*–—-]{4,}")
 
     /**
@@ -89,11 +94,11 @@ object LeitorCifra {
     private fun semCabecalho(linhas: List<String>, titulo: String): List<String> {
         fun chave(s: String) = s.semAcentos().filter { it.isLetter() }
         val nome = chave(titulo)
-        val semMoldura = linhas.filter { it.isBlank() || !ENFEITE.matches(it) }
+        val semMoldura = linhas.filter { it.isBlank() || !ENFEITE.matches(it) }.map { it.replace(MOLDURA_NO_FIM, "") }
         val topo = semMoldura.indices.filter { semMoldura[it].isNotBlank() }.take(4).takeWhile { acordesDaLinha(semMoldura[it]) == null }
         val doTitulo = topo.firstOrNull { i ->
             val k = chave(semMoldura[i])
-            val igual = k.length >= 3 && (k == nome || (nome.startsWith(k) && k.length * 2 >= nome.length) || (k.startsWith(nome) && nome.isNotEmpty() && semMoldura[i].contains("__")))
+            val igual = k.length >= 3 && (k == nome || (k in nome && k.length * 2 >= nome.length) || (k.startsWith(nome) && nome.isNotEmpty() && semMoldura[i].contains("__")))
             igual && !semMoldura.getOrElse(i + 1) { "" }.let(::ehLetra)
         }
         return semMoldura.filterIndexed { i, _ -> i != doTitulo }
@@ -122,6 +127,8 @@ object LeitorCifra {
     /** "Comunhão", "Entrada" no topo da folha: é o momento da missa, não letra. */
     private fun marcarMomento(linhas: MutableList<Linha>) {
         val l = linhas.firstOrNull() ?: return
+        // "Final" no alto é o canto final, não o fim da música
+        if (l.tipo == TipoLinha.SECAO && l.texto == "Final") linhas[0] = Linha(TipoLinha.NOTA, l.texto)
         if (l.tipo == TipoLinha.LETRA && l.acordes.isEmpty() && linhas.getOrNull(1)?.tipo == TipoLinha.VAZIA && l.texto.split(' ').size <= 3)
             linhas[0] = Linha(TipoLinha.NOTA, l.texto)
     }
@@ -133,7 +140,7 @@ object LeitorCifra {
     }
 
     fun ler(texto: String, titulo: String = ""): Cifra {
-        val brutas = expandirChordPro(semCabecalho(texto.replace("\r\n", "\n").replace('\r', '\n').replace('\u00A0', ' ').split('\n'), titulo).map(::expandirTabs))
+        val brutas = expandirChordPro(semCabecalho(texto.replace("\r\n", "\n").replace('\r', '\n').limpo().split('\n'), titulo).map(::expandirTabs))
         val saida = mutableListOf<Linha>()
         var tomDeclarado: Tom? = null
         var i = 0

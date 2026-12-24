@@ -217,4 +217,56 @@ class SeguidorTest {
         // Parágrafo vazio de verdade: introdução separada da letra
         assertEquals(listOf(TipoLinha.ACORDES, TipoLinha.VAZIA, TipoLinha.LETRA), ler(p("G   D") + p("") + p("Canta minha voz")).map { it.tipo })
     }
+
+    private fun docx(corpo: String): List<Linha> {
+        val zip = java.io.ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(zip).use { z -> z.putNextEntry(java.util.zip.ZipEntry("word/document.xml")); z.write("<w:document xmlns:w=\"w\"><w:body>$corpo</w:body></w:document>".toByteArray()) }
+        return LeitorCifra.ler(Extratores.extrair("a.docx", zip.toByteArray())).linhas
+    }
+    private fun par(t: String, pPr: String = "", rPr: String = "") = "<w:p><w:pPr>$pPr</w:pPr><w:r><w:rPr>$rPr</w:rPr><w:t xml:space=\"preserve\">$t</w:t></w:r></w:p>"
+
+    @Test fun caracteresInvisiveisNaoEscondemAcordes() {
+        val normal = docx(par("     G       D") + par("Canta minha voz"))
+        assertEquals(normal, docx(par("\u200B     G    \u200B   D") + par("Canta\u200B minha voz")))
+        assertEquals(TipoLinha.LETRA, LeitorCifra.ler("\u200B  G\u00A0\u00A0\u00A0D\u200B\nCanta minha voz").linhas.single().tipo)
+        assertEquals(2, LeitorCifra.ler("\u200B  G   D\nCanta minha voz").linhas.single().acordes.size)
+    }
+
+    @Test fun recuoDoParagrafoMoveOAcorde() {
+        val recuo = "<w:ind w:left=\"720\"/>" // 36 pontos
+        val juntos = docx(par("        G", recuo) + par("Canta minha voz", recuo)).single()
+        assertEquals(docx(par("        G") + par("Canta minha voz")).single(), juntos)
+        val soALetra = docx(par("                   G") + par("Canta minha voz", recuo)).single()
+        assertTrue(soALetra.acordes.single().coluna < docx(par("                   G") + par("Canta minha voz")).single().acordes.single().coluna)
+    }
+
+    @Test fun fonteLargaEntraNaMedida() {
+        fun coluna(fonte: String) = docx(par("                    G") + par("Perdão Senhor pelos males", rPr = "<w:rFonts w:ascii=\"$fonte\"/>")).single().acordes.single().coluna
+        assertTrue(coluna("Comfortaa") < coluna("Arial"))
+    }
+
+    @Test fun avisosEPontoNaLinhaDeAcordes() {
+        val l = LeitorCifra.ler("A       E.       B   2x\nVossos sete dons, vossos dons").linhas.single()
+        assertEquals(listOf("A", "E.", "B", "2x"), l.acordes.map { it.texto })
+        assertEquals(listOf("B", "F#.", "C#", "2x"), l.acordes.map { Acordes.transpor(it.texto, 2, false) })
+    }
+
+    @Test fun molduraETituloDoTopo() {
+        for (nome in listOf("Noite Feliz", "D - Noite Feliz (1562)", "Cópia de Noite Feliz")) {
+            val c = LeitorCifra.ler("Final      ______________\n\n   Noite Feliz                     _            ____________\n\nD       A\nDorme em pa____z", nome)
+            assertEquals(listOf("Final", "Dorme em pa____z"), c.linhas.map { it.texto }.filter { it.isNotEmpty() }, nome)
+            assertEquals(TipoLinha.NOTA, c.linhas.first().tipo)
+        }
+    }
+
+    @Test fun paragrafosVaziosNaoSoltamAcordesEspalhados() {
+        assertEquals(TipoLinha.LETRA, docx(par("C                          G") + par("") + par("Cantar a beleza da vida")).single().tipo)
+    }
+
+    @Test fun pdfComEspacosEspeciais() {
+        fun linha(t: String, y: Double) = t.mapIndexed { i, c -> MontadorPdf.Glifo(c.toString(), 10.0 + i * 5, y, 5.0, 10.0) }
+        fun ler(e: Char) = LeitorCifra.ler(MontadorPdf.montar(listOf(linha("     G    D".replace(' ', e), 10.0) + linha("Canta minha voz".replace(' ', e), 22.0))))
+        assertEquals(ler(' '), ler('\u00A0'))
+        assertEquals(listOf(5, 10), ler('\u00A0').linhas.single().acordes.map { it.coluna })
+    }
 }

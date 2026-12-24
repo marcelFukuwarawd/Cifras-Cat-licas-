@@ -24,3 +24,11 @@ fun entraNaBiblioteca(nome: String): Boolean = !TERCO.containsMatchIn(nome.repla
 
 /** Chave alfabética: ignora acentos, números e sinais do começo ("04 - Vem, ó Senhor" fica no V). */
 fun chaveAlfabetica(titulo: String): String = titulo.semAcentos().let { t -> t.dropWhile { !it.isLetter() }.ifEmpty { t } }
+
+/** Caracteres sem largura que vêm junto de textos copiados da internet e não aparecem no documento. */
+internal fun invisivel(c: Char) = c in '\u200B'..'\u200F' || c in '\u202A'..'\u202E' || c in '\u2060'..'\u2064' || c == '\uFEFF' || c == '\u00AD'
+
+internal fun espaco(c: Char) = c == '\u00A0' || c in '\u2000'..'\u200A' || c == '\u202F' || c == '\u205F' || c == '\u3000'
+
+/** Tira o que é invisível e troca os espaços especiais pelo comum. */
+internal fun String.limpo() = if (none { invisivel(it) || espaco(it) }) this else filterNot(::invisivel).map { if (espaco(it)) ' ' else it }.joinToString("")
