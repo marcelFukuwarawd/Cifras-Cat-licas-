@@ -182,6 +182,76 @@ class TelasTest {
         tela.waitForIdle(); foto("6-real")
     }
 
+    @Test fun exportarMantemOTomEscolhido() {
+        comDrive(mutableMapOf("a" to ("Luz da Estrela (D).txt" to CANTO))) { b ->
+            runBlocking { b.conectar("PASTA") }
+            tela.setContent { Tema { androidx.compose.material3.Surface { Navegacao(b) } } }
+            tela.waitUntil(5000) { tela.onAllNodesWithText("Luz da Estrela (D)").fetchSemanticsNodes().isNotEmpty() }
+            tela.onNodeWithText("Luz da Estrela (D)").performClick()
+            tela.waitUntil(5000) { tela.onAllNodesWithText("original").fetchSemanticsNodes().isNotEmpty() }
+            repeat(2) { tela.onNodeWithContentDescription("Subir meio tom").performClick(); tela.waitForIdle() }
+            tela.onNodeWithContentDescription("Exportar em PDF").performClick(); tela.waitForIdle()
+            tela.onNodeWithText("Uma folha A4, no tom de E").assertIsDisplayed()
+            tela.onNodeWithText("Imprimir").assertIsDisplayed(); tela.onNodeWithText("Salvar o arquivo").assertIsDisplayed()
+        }
+    }
+
+    @Test fun exportarDentroDaPlaylist() {
+        comDrive(mutableMapOf("a" to ("Luz da Estrela (D).txt" to CANTO))) { b ->
+            runBlocking { b.conectar("PASTA") }
+            val id = b.criarPlaylist("Ensaio"); b.mudarPlaylist(id) { it.copy(musicas = listOf("a")) }
+            tela.setContent { Tema { androidx.compose.material3.Surface { br.cifras.app.ui.TelaMusica(b, "a", id, {}) {} } } }
+            tela.waitUntil(5000) { tela.onAllNodesWithText("original").fetchSemanticsNodes().isNotEmpty() }; foto("10-na-playlist")
+            tela.onNodeWithContentDescription("Mais opções").performClick(); tela.waitForIdle()
+            tela.onNodeWithText("Adicionar à playlist").assertIsDisplayed()
+            tela.onNodeWithText("Exportar em PDF").performClick(); tela.waitForIdle()
+            tela.onNodeWithText("Uma folha A4, no tom de D").assertIsDisplayed()
+        }
+    }
+
+    @Test fun opcoesDoPdf() {
+        val c = LeitorCifra.ler(CANTO)
+        tela.setContent { Tema { androidx.compose.material3.Surface { br.cifras.app.ui.ConteudoPdf("Luz da Estrela (D)", br.cifras.app.dados.Conteudo(c), 2) {} } } }
+        tela.waitForIdle(); foto("9-pdf")
+    }
+
+    /** A folha A4 usa o tom escolhido, não repete o refrão que o arquivo só indica e cabe em uma página. */
+    @Test fun folhaA4() {
+        val app = ApplicationProvider.getApplicationContext<CifrasApp>()
+        fun textos(cifra: br.cifras.nucleo.Cifra, tom: Int) = mutableListOf<String>().also { l ->
+            br.cifras.app.dados.FolhaA4(app, "Luz da Estrela (D)", br.cifras.app.dados.Conteudo(cifra), tom).desenhar(object : android.graphics.Canvas() {
+                override fun drawText(t: String, x: Float, y: Float, p: android.graphics.Paint) { l += t; assertTrue("$t em $x, $y", y < 842 - 30 && x + p.measureText(t) <= 595 - 40) }
+            })
+        }
+        val c = LeitorCifra.ler(CANTO)
+        val original = textos(c, 0); val acima = textos(c, 2)
+        assertTrue("$original", "D" in original && "A7" in original && "Bm" in original)
+        assertTrue("$acima", "E" in acima && "B7" in acima && "C#m" in acima && "Bm" !in acima)
+        assertTrue("$original $acima", "Luz da Estrela (D)" in original && "Luz da Estrela (E)" in acima)
+        assertEquals("Luz da Estrela (E).pdf", br.cifras.app.dados.FolhaA4.nomeDoArquivo("Luz da Estrela (D)", c, 2))
+        assertEquals(3, original.count { it == "(Refrão)" })
+        assertEquals(1, original.joinToString(" ").split("estrela").size - 1)
+        textos(LeitorCifra.ler(List(14) { "D      A7\nVerso comprido número $it para encher bem a folha\nMais um verso\nE outro verso ainda\n" }.joinToString("\n")), 1)
+        assertEquals("A - B - tom E.pdf", br.cifras.app.dados.FolhaA4.nomeDoArquivo("A / B", c, 2))
+    }
+
+    /** FOLHAS=/pasta/com/docx SAIDA=/pasta: desenha a folha A4 de cada música e mostra o tamanho de letra que coube. */
+    @Test fun folhasReais() {
+        val pasta = File(System.getenv("FOLHAS") ?: return); val saida = File(System.getenv("SAIDA")!!)
+        val app = ApplicationProvider.getApplicationContext<CifrasApp>()
+        val nomes = File(pasta, "nomes.tsv").readLines().associate { it.substringBefore('\t') to br.cifras.nucleo.tituloDoArquivo(it.substringAfter('\t')) }
+        val fotos = System.getenv("QUAIS").orEmpty().split(',')
+        for (f in pasta.listFiles()!!.filter { it.extension == "docx" }) {
+            val t = nomes[f.nameWithoutExtension]!!
+            val a = br.cifras.app.dados.FolhaA4(app, t, br.cifras.app.dados.Conteudo(LeitorCifra.ler(br.cifras.nucleo.Extratores.extrair(f.name, f.readBytes()), t)), 0)
+            println("FOLHA ${a.corpoEColunas.first} ${a.corpoEColunas.second} $t")
+            if (f.nameWithoutExtension !in fotos) continue
+            val b = Bitmap.createBitmap(595 * 2, 842 * 2, Bitmap.Config.ARGB_8888); b.eraseColor(-1)
+            a.desenhar(android.graphics.Canvas(b).apply { scale(2f, 2f) })
+            File(saida, f.nameWithoutExtension + ".png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
     @Test fun filtros() {
         fun m(t: String, dia: Long, f: Formato = Formato.PDF) = Musica(t, t, f, dia)
         val l = listOf(m("Ésta", 3), m("abba", 1), m("Zelo", 2, Formato.GOOGLE), m("04 - Bem", 4))

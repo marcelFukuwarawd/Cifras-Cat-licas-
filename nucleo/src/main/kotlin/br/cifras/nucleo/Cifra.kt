@@ -7,8 +7,9 @@ enum class TipoLinha { SECAO, LETRA, ACORDES, TABLATURA, NOTA, VAZIA }
 /**
  * LETRA: [texto] é a letra e [acordes] ficam sobre as colunas dela.
  * ACORDES: linha só de acordes (introdução, solo); [texto] é a linha original.
+ * [repetida]: não está no arquivo; é o refrão escrito de novo onde ele só diz "(Refrão)".
  */
-data class Linha(val tipo: TipoLinha, val texto: String = "", val acordes: List<AcordePos> = emptyList())
+data class Linha(val tipo: TipoLinha, val texto: String = "", val acordes: List<AcordePos> = emptyList(), val repetida: Boolean = false)
 
 data class Cifra(val linhas: List<Linha>, val tomOriginal: Tom?) {
     val temAcordes: Boolean get() = linhas.any { it.acordes.isNotEmpty() }
@@ -118,7 +119,7 @@ object LeitorCifra {
         return linhas.flatMapIndexed { i, l ->
             if (!ehRefrao(l)) return@flatMapIndexed listOf(l)
             val c = corpo(i)
-            if (c.isEmpty()) return@flatMapIndexed listOf(l) + refrao
+            if (c.isEmpty()) return@flatMapIndexed listOf(l) + refrao.map { it.copy(repetida = true) }
             if (refrao.isEmpty() && c.any { it.tipo == TipoLinha.LETRA } && !NUMERADA.matches(c.first().texto)) refrao = c
             listOf(l)
         }

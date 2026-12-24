@@ -43,11 +43,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -141,6 +144,7 @@ fun TelaMusica(biblioteca: Biblioteca, id: String, playlistId: String?, voltar: 
     var folhaTom by remember { mutableStateOf(false) }
     var folhaLetra by remember { mutableStateOf(false) }
     var folhaPlaylists by remember { mutableStateOf(false) }
+    var folhaPdf by remember { mutableStateOf(false) }
 
     val permissao = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) ouvindo = true else erroVoz = "Para acompanhar o canto, permita o uso do microfone nas configurações do aplicativo. O som não sai do aparelho."
@@ -196,7 +200,18 @@ fun TelaMusica(biblioteca: Biblioteca, id: String, playlistId: String?, voltar: 
                         IconButton({ trocar(fila[posicao + 1]) }, enabled = posicao < fila.lastIndex) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Próxima música") }
                     }
                     if (temTexto) IconButton({ folhaLetra = true }) { Text("Aa", fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.semantics { contentDescription = "Tamanho da letra" }) }
-                    IconButton({ folhaPlaylists = true }) { Icon(painterResource(R.drawable.ic_playlist_mais), "Adicionar à playlist") }
+                    val podeExportar = conteudo != null && (temTexto || conteudo.paginas.isNotEmpty())
+                    if (posicao < 0) {
+                        if (podeExportar) IconButton({ folhaPdf = true }) { Icon(painterResource(R.drawable.ic_pdf), "Exportar em PDF") }
+                        IconButton({ folhaPlaylists = true }) { Icon(painterResource(R.drawable.ic_playlist_mais), "Adicionar à playlist") }
+                    } else Box { // com as setas da playlist, os dois juntos não deixariam espaço para o título
+                        var aberto by remember { mutableStateOf(false) }
+                        IconButton({ aberto = true }) { Icon(Icons.Default.MoreVert, "Mais opções") }
+                        DropdownMenu(aberto, { aberto = false }) {
+                            if (podeExportar) DropdownMenuItem({ Text("Exportar em PDF") }, { aberto = false; folhaPdf = true })
+                            DropdownMenuItem({ Text("Adicionar à playlist") }, { aberto = false; folhaPlaylists = true })
+                        }
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
@@ -231,6 +246,7 @@ fun TelaMusica(biblioteca: Biblioteca, id: String, playlistId: String?, voltar: 
     }
 
     if (folhaTom && cifra.tomOriginal != null) FolhaTom(cifra.tomOriginal!!, semitons, mudarTom) { folhaTom = false }
+    if (folhaPdf && conteudo != null) FolhaPdf(musica.titulo, conteudo, semitons) { folhaPdf = false }
     if (folhaPlaylists) FolhaPlaylists(biblioteca, pessoal.playlists, id) { folhaPlaylists = false }
     if (folhaLetra) ModalBottomSheet({ folhaLetra = false }) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp)) {
