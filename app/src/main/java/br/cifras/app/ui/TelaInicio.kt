@@ -1,5 +1,6 @@
 package br.cifras.app.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
@@ -33,13 +36,13 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -60,12 +63,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.cifras.app.R
 import br.cifras.app.dados.Andamento
@@ -90,7 +95,12 @@ fun TelaInicio(biblioteca: Biblioteca, abrirMusica: (String) -> Unit, abrirPlayl
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (aba == 0) "Cifras Católicas" else "Playlists", style = MaterialTheme.typography.headlineSmall) },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(if (aba == 0) "Cifras Católicas" else "Playlists", style = MaterialTheme.typography.headlineSmall, fontSize = 26.sp)
+                        if (aba == 0) Image(painterResource(R.drawable.ic_cruz), null, Modifier.height(28.dp))
+                    }
+                },
                 actions = {
                     Box {
                         IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Mais opções") }
@@ -104,9 +114,13 @@ fun TelaInicio(biblioteca: Biblioteca, abrirMusica: (String) -> Unit, abrirPlayl
             )
         },
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                NavigationBarItem(aba == 0, { aba = 0 }, { Icon(painterResource(R.drawable.ic_nota), null) }, label = { Text("Músicas") })
-                NavigationBarItem(aba == 1, { aba = 1 }, { Icon(painterResource(R.drawable.ic_playlist), null) }, label = { Text("Playlists") })
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                val cores = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimary, indicatorColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.onSurface, unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant, unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                NavigationBarItem(aba == 0, { aba = 0 }, { Icon(painterResource(R.drawable.ic_nota), null) }, label = { Text("Músicas") }, colors = cores)
+                NavigationBarItem(aba == 1, { aba = 1 }, { Icon(painterResource(R.drawable.ic_playlist), null) }, label = { Text("Playlists") }, colors = cores)
             }
         },
         floatingActionButton = {
@@ -148,7 +162,7 @@ private fun Avisos(andamento: Andamento, dispensar: () -> Unit) {
 fun CampoBusca(texto: String, aoMudar: (String) -> Unit, modifier: Modifier = Modifier) {
     val foco = LocalFocusManager.current
     TextField(
-        texto, aoMudar, modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(28.dp),
+        texto, aoMudar, modifier.fillMaxWidth().shadow(3.dp, RoundedCornerShape(28.dp)), singleLine = true, shape = RoundedCornerShape(28.dp),
         placeholder = { Text("Buscar música") },
         leadingIcon = { Icon(Icons.Default.Search, null) },
         trailingIcon = { if (texto.isNotEmpty()) IconButton({ aoMudar("") }) { Icon(Icons.Default.Close, "Limpar busca") } },
@@ -180,14 +194,14 @@ private fun ListaMusicas(musicas: List<Musica>, andamento: Andamento, atualizar:
             BadgedBox({ if (ajustes.ativos > 0) Badge { Text("${ajustes.ativos}") } }) { Icon(painterResource(R.drawable.ic_filtro), "Ordenar e filtrar") }
         }
     }
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        item { FilterChip(letra == null, { letra = null }, { Text("Todas") }) }
-        items(letras) { l -> FilterChip(letra == l, { letra = if (letra == l) null else l }, { Text("$l") }) }
+    LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { Opcao("Todas", letra == null) { letra = null } }
+        items(letras) { l -> Opcao("$l", letra == l) { letra = if (letra == l) null else l } }
     }
     PullToRefreshBox(andamento == Andamento.Atualizando, atualizar, Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), rolagem, contentPadding = PaddingValues(bottom = 16.dp)) {
             item {
-                Text(contar(lista.size, "música", "músicas"), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(contar(lista.size, "música", "músicas"), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyLarge, letterSpacing = 0.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (lista.isEmpty() && musicas.isNotEmpty()) item {
                 Vazio(R.drawable.ic_filtro, "Nada encontrado", "Tente outra palavra ou limpe os filtros.") {
@@ -195,7 +209,9 @@ private fun ListaMusicas(musicas: List<Musica>, andamento: Andamento, atualizar:
                 }
             }
             items(lista, { it.id }) { m ->
-                ItemMusica(m, if (m.modificado > 0) "${m.formato.rotulo} · editada em ${data(m.modificado)}" else m.formato.rotulo, { abrir(m.id) })
+                ItemMusica(m, if (m.modificado > 0) "${m.formato.rotulo} • editada em ${data(m.modificado)}" else m.formato.rotulo, { abrir(m.id) }) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.primary)
+                }
             }
         }
     }
@@ -220,21 +236,21 @@ private fun FolhaFiltros(f: Filtro, mudar: (Filtro) -> Unit, fechar: () -> Unit)
                 TextButton({ mudar(Filtro()) }, enabled = f.ativos > 0) { Text("Limpar") }
             }
             Grupo("Ordenar por") {
-                Ordem.entries.forEach { o -> FilterChip(f.ordem == o, { mudar(f.copy(ordem = o, decrescente = o != Ordem.NOME)) }, { Text(o.rotulo) }) }
+                Ordem.entries.forEach { o -> Opcao(o.rotulo, f.ordem == o) { mudar(f.copy(ordem = o, decrescente = o != Ordem.NOME)) } }
             }
             Grupo("Direção") {
                 val (cresce, decresce) = when (f.ordem) {
                     Ordem.NOME -> "A a Z" to "Z a A"
                     else -> "Mais antigas primeiro" to "Mais recentes primeiro"
                 }
-                FilterChip(!f.decrescente, { mudar(f.copy(decrescente = false)) }, { Text(cresce) })
-                FilterChip(f.decrescente, { mudar(f.copy(decrescente = true)) }, { Text(decresce) })
+                Opcao(cresce, !f.decrescente) { mudar(f.copy(decrescente = false)) }
+                Opcao(decresce, f.decrescente) { mudar(f.copy(decrescente = true)) }
             }
             Grupo("Editadas nos últimos") {
-                Periodo.entries.forEach { p -> FilterChip(f.periodo == p, { mudar(f.copy(periodo = if (f.periodo == p) null else p)) }, { Text(p.rotulo) }) }
+                Periodo.entries.forEach { p -> Opcao(p.rotulo, f.periodo == p) { mudar(f.copy(periodo = if (f.periodo == p) null else p)) } }
             }
             Grupo("Formato") {
-                Formato.entries.forEach { x -> FilterChip(x in f.formatos, { mudar(f.copy(formatos = if (x in f.formatos) f.formatos - x else f.formatos + x)) }, { Text(x.rotulo) }) }
+                Formato.entries.forEach { x -> Opcao(x.rotulo, x in f.formatos) { mudar(f.copy(formatos = if (x in f.formatos) f.formatos - x else f.formatos + x)) } }
             }
         }
     }

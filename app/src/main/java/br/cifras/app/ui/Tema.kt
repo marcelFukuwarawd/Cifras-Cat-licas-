@@ -24,29 +24,31 @@ data class CoresExtras(val original: Color, val fundoOriginal: Color)
 val LocalCores = staticCompositionLocalOf { CoresExtras(Color(0xFF8A5A00), Color(0xFFFBE7BE)) }
 
 private val Claro = lightColorScheme(
-    primary = Color(0xFF7A2338), onPrimary = Color.White,
-    primaryContainer = Color(0xFFF6DFE2), onPrimaryContainer = Color(0xFF4A0F1F),
-    secondary = Color(0xFF75565B), onSecondary = Color.White,
-    secondaryContainer = Color(0xFFF1E3E1), onSecondaryContainer = Color(0xFF3B2A2C),
-    background = Color(0xFFFBF8F5), onBackground = Color(0xFF231C1D),
-    surface = Color(0xFFFBF8F5), onSurface = Color(0xFF231C1D),
-    surfaceVariant = Color(0xFFF0E9E5), onSurfaceVariant = Color(0xFF64585A),
-    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF7F2EE), surfaceContainer = Color(0xFFF3EDE9),
-    surfaceContainerHigh = Color(0xFFEEE7E3), surfaceContainerHighest = Color(0xFFE8E0DC),
-    outline = Color(0xFF8C7E80), outlineVariant = Color(0xFFDDD2CF),
+    primary = Color(0xFFB94F2D), onPrimary = Color.White,
+    primaryContainer = Color(0xFFF5DACF), onPrimaryContainer = Color(0xFF5C2412),
+    secondary = Color(0xFF8A5A3C), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFF7E3D3), onSecondaryContainer = Color(0xFF4A2A17),
+    tertiary = Color(0xFFB9682F), onTertiary = Color.White, tertiaryContainer = Color(0xFFF1CDA2), onTertiaryContainer = Color(0xFFB0602A),
+    background = Color(0xFFF9F6F1), onBackground = Color(0xFF0D1B3E),
+    surface = Color(0xFFF9F6F1), onSurface = Color(0xFF0D1B3E),
+    surfaceVariant = Color(0xFFF3E9E1), onSurfaceVariant = Color(0xFF4B4643),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF7F0E9), surfaceContainer = Color(0xFFF5ECE5),
+    surfaceContainerHigh = Color(0xFFF4EDE5), surfaceContainerHighest = Color(0xFFEEE3D9),
+    outline = Color(0xFFD9A893), outlineVariant = Color(0xFFE6D6CC),
 )
 
 private val Escuro = darkColorScheme(
-    primary = Color(0xFFFFB1BF), onPrimary = Color(0xFF561023),
-    primaryContainer = Color(0xFF5B1A2B), onPrimaryContainer = Color(0xFFFFD9DF),
-    secondary = Color(0xFFE3BDC2), onSecondary = Color(0xFF43292D),
-    secondaryContainer = Color(0xFF43332F), onSecondaryContainer = Color(0xFFF6DEDC),
-    background = Color(0xFF171213), onBackground = Color(0xFFEFE4E2),
-    surface = Color(0xFF171213), onSurface = Color(0xFFEFE4E2),
-    surfaceVariant = Color(0xFF332B2C), onSurfaceVariant = Color(0xFFCDBFC0),
-    surfaceContainerLowest = Color(0xFF110D0E), surfaceContainerLow = Color(0xFF1E1819), surfaceContainer = Color(0xFF231D1E),
-    surfaceContainerHigh = Color(0xFF2D2627), surfaceContainerHighest = Color(0xFF383031),
-    outline = Color(0xFF9A8B8D), outlineVariant = Color(0xFF4A3F41),
+    primary = Color(0xFFFFB59B), onPrimary = Color(0xFF55200D),
+    primaryContainer = Color(0xFF5E2A18), onPrimaryContainer = Color(0xFFFFDBCF),
+    secondary = Color(0xFFE7BDA6), onSecondary = Color(0xFF442A1B),
+    secondaryContainer = Color(0xFF4A3426), onSecondaryContainer = Color(0xFFF7E3D3),
+    tertiary = Color(0xFFF1CDA2), onTertiary = Color(0xFF47290F), tertiaryContainer = Color(0xFF6B4522), onTertiaryContainer = Color(0xFFF7D9B5),
+    background = Color(0xFF16120F), onBackground = Color(0xFFF0E7E0),
+    surface = Color(0xFF16120F), onSurface = Color(0xFFF0E7E0),
+    surfaceVariant = Color(0xFF342B26), onSurfaceVariant = Color(0xFFCFC1B8),
+    surfaceContainerLowest = Color(0xFF100D0B), surfaceContainerLow = Color(0xFF1E1915), surfaceContainer = Color(0xFF241E1A),
+    surfaceContainerHigh = Color(0xFF2E2722), surfaceContainerHighest = Color(0xFF39312B),
+    outline = Color(0xFF8F6B5B), outlineVariant = Color(0xFF46392F),
 )
 
 @OptIn(ExperimentalTextApi::class)

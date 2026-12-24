@@ -193,6 +193,20 @@ class TelasTest {
         assertEquals(listOf("Zelo"), Filtro(formatos = setOf(Formato.GOOGLE)).t())
     }
 
+    /** Mesmas linhas da imagem que o usuário mandou como modelo. */
+    @Test @Config(qualifiers = "pt-rBR-w490dp-h870dp-xhdpi") fun modeloDaLista() {
+        val nomes = listOf("A Escolhida (509).pdf", "A Força da Comunhão", "A Força da Eucaristia", "A Ti Meu Deus", "A Treze de Maio", "A viagem ( 430 )", "Agusta Rainha ( 794 )", "Alegrai-vos (864).pdf", "Bendito", "Cristo", "Deus", "Eis", "Fica")
+        val l = nomes.map { Musica(it, it, if (it.endsWith("pdf")) Formato.PDF else Formato.GOOGLE, 1_773_576_000_000) }
+        val app = ApplicationProvider.getApplicationContext<CifrasApp>()
+        File(app.filesDir, "lista.json").writeText(kotlinx.serialization.json.Json.encodeToString(l))
+        File(app.filesDir, "pessoal.json").writeText("""{"pasta":"x"}""")
+        val b = Biblioteca(app)
+        var escuro by androidx.compose.runtime.mutableStateOf(false)
+        tela.setContent { Tema(escuro) { androidx.compose.material3.Surface { br.cifras.app.ui.TelaInicio(b, {}, {}, {}) } } }
+        tela.waitForIdle(); foto("0-modelo")
+        tela.runOnIdle { escuro = true }; tela.waitForIdle(); foto("0-escuro")
+    }
+
     /** PASTA_REAL=código [DOC_REAL=código]: confere com o Google de verdade. */
     @Test fun driveDeVerdade() {
         val pasta = System.getenv("PASTA_REAL") ?: return
