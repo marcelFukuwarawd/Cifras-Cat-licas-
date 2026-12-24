@@ -10,6 +10,9 @@ plugins {
 // Chave de assinatura fora do repositório (ver README).
 val assinatura = Properties().apply { rootProject.file("assinatura.properties").takeIf { it.exists() }?.inputStream()?.use(::load) }
 
+// Pasta que já vem no aplicativo: "pasta=<link>" em local.properties, também fora do repositório. Sem ela, o app pede o link.
+val pastaInicial = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load) }.getProperty("pasta").orEmpty()
+
 android {
     namespace = "br.cifras.app"
     compileSdk = 35
@@ -18,8 +21,9 @@ android {
         applicationId = "br.cifras.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.5"
+        versionCode = 7
+        versionName = "1.6"
+        buildConfigField("String", "PASTA_INICIAL", "\"$pastaInicial\"")
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") + (if (project.hasProperty("emulador")) listOf("x86_64") else emptyList()) }
     }
     signingConfigs {
@@ -38,7 +42,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     testOptions { unitTests.isIncludeAndroidResources = true }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }

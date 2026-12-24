@@ -61,7 +61,7 @@ class TelasTest {
     private val abertos = java.util.Collections.synchronizedList(mutableListOf<String>())
 
     /** Servidor local que responde como o Google Drive: página da pasta e download dos arquivos. */
-    private fun comDrive(arquivos: MutableMap<String, Pair<String, String>>, bloco: (Biblioteca) -> Unit) {
+    private fun comDrive(arquivos: MutableMap<String, Pair<String, String>>, pastaInicial: String? = null, bloco: (Biblioteca) -> Unit) {
         val s = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
         thread(isDaemon = true) {
             while (!s.isClosed) runCatching {
@@ -82,7 +82,7 @@ class TelasTest {
             }
         }
         val u = "http://127.0.0.1:${s.localPort}"
-        try { bloco(Biblioteca(ApplicationProvider.getApplicationContext<CifrasApp>(), Drive(u, u, u))) } finally { s.close() }
+        try { bloco(Biblioteca(ApplicationProvider.getApplicationContext<CifrasApp>(), Drive(u, u, u), pastaInicial)) } finally { s.close() }
     }
 
     private fun entrada(id: String, caminho: String, nome: String) =
@@ -180,6 +180,29 @@ class TelasTest {
         val c = LeitorCifra.ler(br.cifras.nucleo.Extratores.extrair(f.name, f.readBytes()), f.nameWithoutExtension)
         tela.setContent { Tema { androidx.compose.material3.Surface { FolhaCifra(c, 0, 18f, -1) {} } } }
         tela.waitForIdle(); foto("6-real")
+    }
+
+    @Test fun abreComAPastaEmbutidaEDeixaTrocar() {
+        comDrive(mutableMapOf("a" to ("Alfa.txt" to "C\nUm"), "sub" to ("Beta.txt" to "C\nDois")), "PASTA") { b ->
+            tela.setContent { Tema { androidx.compose.material3.Surface { Navegacao(b) } } }
+            tela.waitUntil(5000) { tela.onAllNodesWithText("Alfa").fetchSemanticsNodes().isNotEmpty() } // sem colar nada
+            tela.onNodeWithContentDescription("Mais opções").performClick(); tela.waitForIdle()
+            tela.onNodeWithText("Pasta das músicas").performClick(); tela.waitForIdle()
+            tela.onNodeWithText("https://drive.google.com/drive/folders/PASTA").assertIsDisplayed()
+            runBlocking { b.conectar("SUB") }
+            val app = ApplicationProvider.getApplicationContext<CifrasApp>()
+            tela.waitUntil(5000) { "SUB" in File(app.filesDir, "pessoal.json").let { if (it.exists()) it.readText() else "" } }
+            assertEquals("SUB", Biblioteca(app, pastaInicial = "PASTA").pessoal.value.pasta) // a escolhida vale mais que a embutida
+        }
+    }
+
+    /** EMBUTIDA=1: instalação nova, com a pasta que veio no aplicativo e o Google de verdade. */
+    @Test fun pastaEmbutidaDeVerdade() {
+        if (System.getenv("EMBUTIDA") == null) return
+        val b = ApplicationProvider.getApplicationContext<CifrasApp>().biblioteca
+        runBlocking { b.atualizar() }
+        println("EMBUTIDA ${b.musicas.value.size} músicas, ${b.andamento.value}, nova: ${b.musicas.value.any { it.titulo.startsWith("Nasceu em Belém") }}")
+        assertTrue(b.musicas.value.isNotEmpty())
     }
 
     @Test fun exportarMantemOTomEscolhido() {

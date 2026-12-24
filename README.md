@@ -29,6 +29,9 @@ Requer JDK 17+ e Android SDK 35.
 Para que atualizações instalem por cima da versão anterior, use sempre a mesma chave. Crie `assinatura.properties`
 na raiz (fora do Git) com `arquivo`, `senha` e `apelido`. Sem ele, o APK usa a chave de depuração.
 
+Para o app já vir com uma pasta escolhida, acrescente `pasta=<link da pasta>` a `local.properties` (também fora do Git).
+Ela pode ser trocada depois em "Pasta das músicas". Sem essa linha, o app pede o link ao abrir.
+
 Testes: `./gradlew :nucleo:test :app:testDebugUnitTest`
 
 ## Organização

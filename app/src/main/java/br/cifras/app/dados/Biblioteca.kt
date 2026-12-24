@@ -36,8 +36,9 @@ sealed interface Andamento {
 /**
  * Acesso à pasta do Drive. Nenhuma letra ou cifra é gravada no aparelho: o arquivo guarda só a lista
  * de nomes (para a tela inicial abrir na hora) e o que é do usuário, como playlists e tons escolhidos.
+ * [pastaInicial] é a pasta usada enquanto a pessoa não escolher outra.
  */
-class Biblioteca(private val contexto: Context, private val drive: Drive = Drive()) {
+class Biblioteca(private val contexto: Context, private val drive: Drive = Drive(), pastaInicial: String? = null) {
     private val arqLista = File(contexto.filesDir, "lista.json")
     private val arqPessoal = File(contexto.filesDir, "pessoal.json")
     private val json = Json { ignoreUnknownKeys = true }
@@ -47,7 +48,7 @@ class Biblioteca(private val contexto: Context, private val drive: Drive = Drive
 
     private val _musicas = MutableStateFlow(ler<List<Musica>>(arqLista) ?: emptyList())
     val musicas: StateFlow<List<Musica>> = _musicas
-    private val _pessoal = MutableStateFlow(ler<Pessoal>(arqPessoal) ?: Pessoal())
+    private val _pessoal = MutableStateFlow((ler<Pessoal>(arqPessoal) ?: Pessoal()).let { it.copy(pasta = it.pasta ?: pastaInicial) })
     val pessoal: StateFlow<Pessoal> = _pessoal
     private val _andamento = MutableStateFlow<Andamento>(Andamento.Parado)
     val andamento: StateFlow<Andamento> = _andamento
