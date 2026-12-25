@@ -39,3 +39,20 @@ Testes: `./gradlew :nucleo:test :app:testDebugUnitTest`
 - `nucleo/`: Kotlin puro. Leitura dos formatos, acordes, transposição e o seguidor da letra.
 - `app/`: telas em Jetpack Compose, acesso ao Drive e reconhecimento de voz ([Vosk](https://alphacephei.com/vosk/), Apache 2.0).
 - Fonte Lora, licença OFL (`licencas/`).
+
+## Versão para iPhone (navegador)
+
+A pasta `docs/` é o mesmo aplicativo feito para o navegador: abre no Safari e vai para a tela de início como um app.
+Exige iOS 16.4 ou mais novo. A leitura das cifras, os tons e o acompanhamento da voz são o código de `nucleo/`, compilado para o navegador
+pelo módulo `web/`; a voz é o mesmo modelo do Vosk, e o som não sai do aparelho.
+
+**Publicar:** em Settings › Pages, escolha "Deploy from a branch", o ramo e a pasta `/docs`.
+
+**Chave do Google:** o Google só mostra a lista de uma pasta a um site que tenha uma chave de API (gratuita). No Google Cloud, crie um projeto,
+ative a "Google Drive API" e crie uma chave de API restrita a essa API e ao endereço do site (`https://<usuário>.github.io/*`).
+
+**Pasta e chave não ficam no repositório.** Elas vão no próprio endereço do aplicativo, `…/#pasta=<código>&chave=<chave>`, que se monta sozinho
+depois de preenchidas uma vez em "Pasta das músicas". Quem adiciona esse endereço à tela de início já recebe o app com a pasta.
+
+Depois de mudar `nucleo/`, rode `./gradlew :web:publicar` para atualizar `docs/nucleo`. `docs/modelo-pt.tar.gz` é o modelo baixado por `baixar-modelo.sh`.
+As telas ficam em `docs/app.js`, a folha A4 em `docs/folha.js` e o acesso ao Drive em `docs/dados.js`.

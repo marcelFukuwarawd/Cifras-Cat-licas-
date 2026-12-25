@@ -17,7 +17,7 @@ data class Cifra(val linhas: List<Linha>, val tomOriginal: Tom?) {
 
 object LeitorCifra {
     private val TOKEN = Regex("\\S+")
-    private val NEUTRO = Regex("[|/%.,+\\-–—:()\\[\\]*~]+|\\(?\\d{1,2}[xX]\\)?|\\(?[xX]\\d{1,2}\\)?|\\(?bis\\)?", RegexOption.IGNORE_CASE)
+    private val NEUTRO = Regex("(?:[|/%.,+\\-–—:()\\[\\]*~]+|\\(?\\d{1,2}[xX]\\)?|\\(?[xX]\\d{1,2}\\)?|\\(?bis\\)?)", RegexOption.IGNORE_CASE)
     /** Avisos que acompanham os acordes ("2x", "final") e aparecem junto deles. */
     private val AVISO = Regex("\\(?(?:\\d{1,2}\\s?[xX]|[xX]\\d{1,2}|bis|final)\\)?", RegexOption.IGNORE_CASE)
     private val ROTULO = Regex("^\\s*(?:\\[[^\\]]{2,40}\\]|\\(?[\\p{L}][\\p{L}\\d ºª\\-]{1,24}:)\\s*")
@@ -25,14 +25,14 @@ object LeitorCifra {
     private const val NOMES_SECAO =
         "intro(?:du[cç][aã]o)?|ref|refr\\p{L}{1,3}o|estribilho|ponte|estrofe|verso|pr[eé][- ]?refr[aã]o|p[oó]s[- ]?refr[aã]o|final|solo|parte|interl[uú]dio|instrumental|coda"
     private val SECAO = Regex("^\\s*(?:\\[([^\\]]{2,40})\\]|\\(?((?:$NOMES_SECAO)(?:\\s+[\\divxa-e]{1,3})?)\\s*[:.]?\\)?)\\s*(\\(?\\d{1,2}[xX]\\)?)?\\s*$", RegexOption.IGNORE_CASE)
-    private val REFRAO = Regex("ref|refr\\p{L}{1,3}o|estribilho", RegexOption.IGNORE_CASE)
+    private val REFRAO = Regex("(?:ref|refr\\p{L}{1,3}o|estribilho)", RegexOption.IGNORE_CASE)
     private val TOM = Regex("^\\s*(?:tom|key)\\s*(?:original)?\\s*[:=\\-]\\s*([A-G][#b♯♭]?m?)(?![\\p{L}\\d]).*$", RegexOption.IGNORE_CASE)
     private val FORMA = Regex("(?:forma|shape)[^\\n]*?\\s([A-G][#b♯♭]?m?)\\s*\\)?\\s*$")
     private val NOTA = Regex("^\\s*(?:capo(?:traste)?|afina[cç][aã]o|ritmo|bpm|compasso)\\b.*", RegexOption.IGNORE_CASE)
     private val EMBUTIDO = Regex("\\[([^\\]\\s]{1,14})\\]")
     private val DIRETIVA = Regex("^\\s*\\{\\s*([\\w_]+)\\s*:?\\s*(.*?)\\s*\\}\\s*$")
 
-    private fun ehTablatura(linha: String) = TAB.matches(linha) && linha.contains("--")
+    private fun ehTablatura(linha: String) = TAB.inteiro(linha) && linha.contains("--")
 
     /** Acordes da linha, ou null se ela não for uma linha só de acordes. */
     fun acordesDaLinha(linha: String): List<AcordePos>? {
@@ -43,10 +43,10 @@ object LeitorCifra {
             val t = m.value
             when {
                 Acordes.ehAcorde(t) -> achados += AcordePos(m.range.first, t)
-                inicio == 0 && achados.isNotEmpty() && AVISO.matches(t) -> achados += AcordePos(m.range.first, t)
-                NEUTRO.matches(t) -> {}
+                inicio == 0 && achados.isNotEmpty() && AVISO.inteiro(t) -> achados += AcordePos(m.range.first, t)
+                NEUTRO.inteiro(t) -> {}
                 // "A    7": o complemento escapou do acorde ao ajustar os espaços
-                achados.isNotEmpty() && Regex("7M?|9|m7?").matches(t) -> achados[achados.lastIndex] = achados.last().let { it.copy(texto = it.texto + t) }
+                achados.isNotEmpty() && Regex("(?:7M?|9|m7?)").inteiro(t) -> achados[achados.lastIndex] = achados.last().let { it.copy(texto = it.texto + t) }
                 // "G-D" ou "G|D": vários acordes colados
                 else -> {
                     val partes = Regex("[^|–—\\-]+").findAll(t).toList()
@@ -95,7 +95,7 @@ object LeitorCifra {
     private fun semCabecalho(linhas: List<String>, titulo: String): List<String> {
         fun chave(s: String) = s.semAcentos().filter { it.isLetter() }
         val nome = chave(titulo)
-        val semMoldura = linhas.filter { it.isBlank() || !ENFEITE.matches(it) }.map { it.replace(MOLDURA_NO_FIM, "") }
+        val semMoldura = linhas.filter { it.isBlank() || !ENFEITE.inteiro(it) }.map { it.replace(MOLDURA_NO_FIM, "") }
         val topo = semMoldura.indices.filter { semMoldura[it].isNotBlank() }.take(4).takeWhile { acordesDaLinha(semMoldura[it]) == null }
         val doTitulo = topo.firstOrNull { i ->
             val k = chave(semMoldura[i])
@@ -120,7 +120,7 @@ object LeitorCifra {
             if (!ehRefrao(l)) return@flatMapIndexed listOf(l)
             val c = corpo(i)
             if (c.isEmpty()) return@flatMapIndexed listOf(l) + refrao.map { it.copy(repetida = true) }
-            if (refrao.isEmpty() && c.any { it.tipo == TipoLinha.LETRA } && !NUMERADA.matches(c.first().texto)) refrao = c
+            if (refrao.isEmpty() && c.any { it.tipo == TipoLinha.LETRA } && !NUMERADA.inteiro(c.first().texto)) refrao = c
             listOf(l)
         }
     }
@@ -177,9 +177,9 @@ object LeitorCifra {
             saida += when {
                 secao != null -> Linha(
                     TipoLinha.SECAO,
-                    (secao.groupValues[1].ifEmpty { secao.groupValues[2] }.trim().let { if (REFRAO.matches(it)) "Refrão" else it } + " " + secao.groupValues[3]).trim().replaceFirstChar { it.uppercase() },
+                    (secao.groupValues[1].ifEmpty { secao.groupValues[2] }.trim().let { if (REFRAO.inteiro(it)) "Refrão" else it } + " " + secao.groupValues[3]).trim().replaceFirstChar { it.uppercase() },
                 )
-                NOTA.matches(linha) -> Linha(TipoLinha.NOTA, linha.trim())
+                NOTA.inteiro(linha) -> Linha(TipoLinha.NOTA, linha.trim())
                 else -> Linha(TipoLinha.LETRA, linha.trim())
             }
         }
@@ -190,7 +190,7 @@ object LeitorCifra {
     }
 
     private fun ehLetra(l: String) =
-        l.isNotBlank() && !ehTablatura(l) && acordesDaLinha(l) == null && !SECAO.matches(l) && !TOM.matches(l) && !NOTA.matches(l)
+        l.isNotBlank() && !ehTablatura(l) && acordesDaLinha(l) == null && !SECAO.inteiro(l) && !TOM.inteiro(l) && !NOTA.inteiro(l)
 
     private fun expandirTabs(l: String): String {
         if ('\t' !in l) return l

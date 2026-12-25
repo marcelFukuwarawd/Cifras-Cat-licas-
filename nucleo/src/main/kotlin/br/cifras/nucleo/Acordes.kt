@@ -36,7 +36,7 @@ object Acordes {
         "(?:maj|min|dim|aug|sus|add|omit|no(?=\\d)|m|M|º|°|ø|Δ|\\+|-(?=\\d|$|/|\\))|[#b♯♭](?=\\d)|\\d{1,2}[+-]?|/(?=[#b♯♭]?\\d)|\\([\\d#b♯♭+\\-/,Mmajdsu]*\\))*"
     private val ACORDE = Regex("($NOTA)($SUFIXO)(?:/($NOTA))?")
 
-    fun ehAcorde(texto: String): Boolean = ACORDE.matches(limpar(texto))
+    fun ehAcorde(texto: String): Boolean = ACORDE.inteiro(limpar(texto))
 
     /** Tira parênteses soltos em volta do acorde, como em "(Em" ou "(C)". */
     fun limpar(texto: String): String {

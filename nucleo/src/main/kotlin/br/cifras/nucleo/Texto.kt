@@ -32,3 +32,9 @@ internal fun espaco(c: Char) = c == '\u00A0' || c in '\u2000'..'\u200A' || c == 
 
 /** Tira o que é invisível e troca os espaços especiais pelo comum. */
 internal fun String.limpo() = if (none { invisivel(it) || espaco(it) }) this else filterNot(::invisivel).map { if (espaco(it)) ' ' else it }.joinToString("")
+
+/**
+ * Se o texto todo segue o padrão. (No navegador, o "matches" do Kotlin para na primeira alternativa que serve
+ * ao começo, e as alternativas precisam estar dentro de "(?:…)".)
+ */
+internal fun Regex.inteiro(texto: String) = matchEntire(texto) != null
