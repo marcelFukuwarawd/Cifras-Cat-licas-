@@ -1,5 +1,12 @@
 package br.cifras.app.ui
 
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.cifras.app.R
 import br.cifras.app.dados.Biblioteca
+import br.cifras.app.dados.Classe
 import br.cifras.app.dados.Formato
 import br.cifras.app.dados.Musica
 import br.cifras.app.dados.Playlist
@@ -84,10 +92,11 @@ private fun SeloFormato(formato: Formato) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ItemMusica(m: Musica, detalhe: String, aoTocar: () -> Unit, fim: @Composable () -> Unit = {}) {
+fun ItemMusica(m: Musica, detalhe: String, aoTocar: () -> Unit, classes: String = "", aoSegurar: (() -> Unit)? = null, fim: @Composable () -> Unit = {}) {
     val divisoria = MaterialTheme.colorScheme.outlineVariant
-    Row(Modifier.fillMaxWidth().clickable(onClick = aoTocar).padding(start = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().combinedClickable(onLongClickLabel = aoSegurar?.let { "Classificar" }, onLongClick = aoSegurar, onClick = aoTocar).padding(start = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         SeloFormato(m.formato)
         Row(
             Modifier.weight(1f).padding(end = 16.dp).drawBehind { drawLine(divisoria, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }.heightIn(min = 64.dp),
@@ -96,6 +105,7 @@ fun ItemMusica(m: Musica, detalhe: String, aoTocar: () -> Unit, fim: @Composable
             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                 Text(m.titulo, style = MaterialTheme.typography.bodyLarge, fontSize = 17.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(detalhe, style = MaterialTheme.typography.bodyMedium, letterSpacing = 0.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (classes.isNotEmpty()) Text(classes, style = MaterialTheme.typography.bodyMedium, letterSpacing = 0.sp, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             fim()
         }
@@ -144,6 +154,25 @@ fun DialogoNome(titulo: String, inicial: String, confirmar: String, aoFechar: ()
         confirmButton = { TextButton(pronto, enabled = nome.text.isNotBlank()) { Text(confirmar) } },
         dismissButton = { TextButton(aoFechar) { Text("Cancelar") } },
     )
+}
+
+/** Folha para marcar em que momentos a música é usada; dá para marcar vários. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FolhaClasses(titulo: String, escolhidas: Set<Classe>, alternar: (Classe) -> Unit, aoFechar: () -> Unit) {
+    ModalBottomSheet(aoFechar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { ConteudoClasses(titulo, escolhidas, alternar) }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ConteudoClasses(titulo: String, escolhidas: Set<Classe>, alternar: (Classe) -> Unit) {
+    Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 20.dp)) {
+        Text("Classificar", style = MaterialTheme.typography.titleLarge)
+        Text(titulo, Modifier.padding(top = 4.dp, bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Classe.entries.forEach { c -> Opcao(c.rotulo, c in escolhidas) { alternar(c) } }
+        }
+    }
 }
 
 /** Folha para pôr ou tirar uma música das playlists, com a opção de criar uma nova. */

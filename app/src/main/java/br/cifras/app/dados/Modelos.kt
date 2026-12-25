@@ -17,6 +17,7 @@ data class Musica(val id: String, val nome: String, val formato: Formato, val mo
     @Transient val titulo: String = tituloDoArquivo(nome)
     @Transient val chave: String = chaveAlfabetica(titulo)
     @Transient val busca: String = titulo.semAcentos()
+    @Transient val sugeridas: Set<Classe> = classesSugeridas(titulo)
     /** Tom escrito no nome do arquivo, como em "Mãe do céu morena (C)". */
     @Transient val tom: String? = tomDoTitulo(titulo)?.nome
     val letra: Char get() = chave.firstOrNull()?.takeIf { it in 'a'..'z' }?.uppercaseChar() ?: '#'
@@ -28,6 +29,15 @@ class Conteudo(val cifra: Cifra, val paginas: List<Bitmap> = emptyList())
 @Serializable
 data class Playlist(val id: String, val nome: String, val musicas: List<String> = emptyList())
 
+/** Momento da missa ou tema, na ordem da missa. Cada música pode ter vários. */
+enum class Classe(val rotulo: String) {
+    ENTRADA("Entrada"), PERDAO("Perdão"), GLORIA("Glória"), ACLAMACAO("Aclamação"), OFERTORIO("Ofertório"), SANTO("Santo"),
+    CORDEIRO("Cordeiro"), COMUNHAO("Comunhão"), ADORACAO("Adoração"), NOSSA_SENHORA("Nossa Senhora"), FINAL("Final"),
+}
+
+/** "Entrada, Comunhão", sempre na mesma ordem. */
+fun Set<Classe>?.rotulos(): String = orEmpty().sorted().joinToString { it.rotulo }
+
 /** O que é do usuário (e não do Drive). */
 @Serializable
 data class Pessoal(
@@ -35,6 +45,8 @@ data class Pessoal(
     val pasta: String? = null,
     val playlists: List<Playlist> = emptyList(),
     val tons: Map<String, Int> = emptyMap(),
+    /** Classificações que o usuário mudou (vazio: ele tirou todas), pelo código do arquivo no Drive (mudar o nome dele não as perde). */
+    val classes: Map<String, Set<Classe>> = emptyMap(),
     val tamanhoLetra: Float = 18f,
 )
 
@@ -44,6 +56,7 @@ enum class Periodo(val rotulo: String, val dias: Int) { SEMANA("7 dias", 7), MES
 data class Filtro(
     val busca: String = "",
     val letra: Char? = null,
+    val classe: Classe? = null,
     val ordem: Ordem = Ordem.NOME,
     val decrescente: Boolean = false,
     val formatos: Set<Formato> = emptySet(),
@@ -52,10 +65,11 @@ data class Filtro(
     /** Quantos ajustes da folha de filtros estão ativos. */
     val ativos: Int get() = listOf(ordem != Ordem.NOME || decrescente, formatos.isNotEmpty(), periodo != null).count { it }
 
-    fun aplicar(musicas: List<Musica>, agora: Long = System.currentTimeMillis()): List<Musica> {
+    fun aplicar(musicas: List<Musica>, classes: Map<String, Set<Classe>> = emptyMap(), agora: Long = System.currentTimeMillis()): List<Musica> {
         val termos = busca.semAcentos().split(' ').filter { it.isNotBlank() }
         val lista = musicas.filter { m ->
             (letra == null || m.letra == letra) &&
+                (classe == null || classe in classes[m.id].orEmpty()) &&
                 (formatos.isEmpty() || m.formato in formatos) &&
                 (periodo == null || agora - m.modificado <= periodo.dias * 86_400_000L) &&
                 termos.all { it in m.busca }

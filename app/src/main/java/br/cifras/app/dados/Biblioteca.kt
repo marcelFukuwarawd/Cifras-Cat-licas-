@@ -72,6 +72,14 @@ class Biblioteca(private val contexto: Context, private val drive: Drive = Drive
         escopo.launch { gravacao.withLock { gravar(arqPessoal, json.encodeToString(_pessoal.value)) } }
     }
 
+    /** Põe ou tira uma classificação da música. */
+    fun classificar(musica: String, classe: Classe) = mudar { p ->
+        val prontas = _musicas.value.find { it.id == musica }?.sugeridas.orEmpty()
+        val atuais = p.classes[musica] ?: prontas
+        val novas = if (classe in atuais) atuais - classe else atuais + classe
+        p.copy(classes = if (novas == prontas) p.classes - musica else p.classes + (musica to novas))
+    }
+
     fun criarPlaylist(nome: String, comMusica: String? = null): String {
         val p = Playlist(UUID.randomUUID().toString(), nome.trim(), listOfNotNull(comMusica))
         mudar { it.copy(playlists = it.playlists + p) }

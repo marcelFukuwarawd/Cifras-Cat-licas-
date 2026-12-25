@@ -75,6 +75,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.cifras.app.R
 import br.cifras.app.dados.Andamento
 import br.cifras.app.dados.Biblioteca
+import br.cifras.app.dados.Classe
+import br.cifras.app.dados.classesDe
+import br.cifras.app.dados.rotulos
 import br.cifras.app.dados.Filtro
 import br.cifras.app.dados.Formato
 import br.cifras.app.dados.Musica
@@ -137,7 +140,7 @@ fun TelaInicio(biblioteca: Biblioteca, abrirMusica: (String) -> Unit, abrirPlayl
                 pessoal.pasta == null -> Vazio(
                     R.drawable.ic_nota, "Escolha sua pasta", "Cole o link da pasta do Google Drive onde estão as músicas. É uma vez só, e as letras são lidas direto de lá.", Modifier.weight(1f),
                 ) { Button(conectar) { Text("Colar link da pasta") } }
-                else -> ListaMusicas(musicas, andamento, biblioteca::atualizarEmSegundoPlano, abrirMusica)
+                else -> ListaMusicas(musicas, remember(musicas, pessoal.classes) { classesDe(musicas, pessoal.classes) }, biblioteca::classificar, andamento, biblioteca::atualizarEmSegundoPlano, abrirMusica)
             }
         }
     }
@@ -176,13 +179,15 @@ fun CampoBusca(texto: String, aoMudar: (String) -> Unit, modifier: Modifier = Mo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ListaMusicas(musicas: List<Musica>, andamento: Andamento, atualizar: () -> Unit, abrir: (String) -> Unit) {
+private fun ListaMusicas(musicas: List<Musica>, classes: Map<String, Set<Classe>>, classificar: (String, Classe) -> Unit, andamento: Andamento, atualizar: () -> Unit, abrir: (String) -> Unit) {
     var busca by rememberSaveable { mutableStateOf("") }
     var letra by rememberSaveable { mutableStateOf<Char?>(null) }
+    var classe by rememberSaveable { mutableStateOf<Classe?>(null) }
+    var classificando by remember { mutableStateOf<Musica?>(null) }
     var ajustes by remember { mutableStateOf(filtroGuardado) }
     var folha by remember { mutableStateOf(false) }
-    val filtro = ajustes.copy(busca = busca, letra = letra)
-    val lista = remember(musicas, filtro) { filtro.aplicar(musicas) }
+    val filtro = ajustes.copy(busca = busca, letra = letra, classe = classe)
+    val lista = remember(musicas, filtro, classes) { filtro.aplicar(musicas, classes) }
     val letras = remember(musicas) { musicas.map { it.letra }.distinct().sortedWith(compareBy({ it == '#' }, { it })) }
     val rolagem = rememberLazyListState()
     var anterior by remember { mutableStateOf(filtro) }
@@ -194,9 +199,12 @@ private fun ListaMusicas(musicas: List<Musica>, andamento: Andamento, atualizar:
             BadgedBox({ if (ajustes.ativos > 0) Badge { Text("${ajustes.ativos}") } }) { Icon(painterResource(R.drawable.ic_filtro), "Ordenar e filtrar") }
         }
     }
-    LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Opcao("Todas", letra == null) { letra = null } }
         items(letras) { l -> Opcao("$l", letra == l) { letra = if (letra == l) null else l } }
+    }
+    LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(Classe.entries) { c -> Opcao(c.rotulo, classe == c) { classe = if (classe == c) null else c } }
     }
     PullToRefreshBox(andamento == Andamento.Atualizando, atualizar, Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), rolagem, contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -204,17 +212,18 @@ private fun ListaMusicas(musicas: List<Musica>, andamento: Andamento, atualizar:
                 Text(contar(lista.size, "música", "músicas"), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyLarge, letterSpacing = 0.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (lista.isEmpty() && musicas.isNotEmpty()) item {
-                Vazio(R.drawable.ic_filtro, "Nada encontrado", "Tente outra palavra ou limpe os filtros.") {
-                    TextButton({ busca = ""; letra = null; ajustes = Filtro(); filtroGuardado = ajustes }) { Text("Limpar tudo") }
+                Vazio(R.drawable.ic_filtro, "Nada encontrado", if (classe != null && classes.values.none { classe in it }) "Nenhuma música classificada como ${classe?.rotulo} ainda. Segure o dedo em uma música da lista para classificar." else "Tente outra palavra ou limpe os filtros.") {
+                    TextButton({ busca = ""; letra = null; classe = null; ajustes = Filtro(); filtroGuardado = ajustes }) { Text("Limpar tudo") }
                 }
             }
             items(lista, { it.id }) { m ->
-                ItemMusica(m, if (m.modificado > 0) "${m.formato.rotulo} • editada em ${data(m.modificado)}" else m.formato.rotulo, { abrir(m.id) }) {
+                ItemMusica(m, if (m.modificado > 0) "${m.formato.rotulo} • editada em ${data(m.modificado)}" else m.formato.rotulo, { abrir(m.id) }, classes[m.id].rotulos(), { classificando = m }) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
     }
+    classificando?.let { m -> FolhaClasses(m.titulo, classes[m.id].orEmpty(), { classificar(m.id, it) }) { classificando = null } }
     if (folha) FolhaFiltros(ajustes, { ajustes = it; filtroGuardado = it }) { folha = false }
 }
 

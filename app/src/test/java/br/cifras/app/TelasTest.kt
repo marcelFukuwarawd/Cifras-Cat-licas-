@@ -1,5 +1,9 @@
 package br.cifras.app
 
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performTouchInput
+import br.cifras.app.dados.Classe
 import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -205,6 +209,91 @@ class TelasTest {
         assertTrue(b.musicas.value.isNotEmpty())
     }
 
+    @Test fun classificarEFiltrar() {
+        comDrive(mutableMapOf("a" to ("Alfa.txt" to "C\nUm verso"), "b" to ("Beta.txt" to "C\nDois"), "c" to ("Casa.txt" to "C\nTres")), "PASTA") { b ->
+            tela.setContent { Tema { androidx.compose.material3.Surface { Navegacao(b) } } }
+            fun ha(t: String) = tela.onAllNodesWithText(t).fetchSemanticsNodes().isNotEmpty()
+            tela.waitUntil(5000) { ha("Alfa") }
+            b.classificar("b", Classe.COMUNHAO)
+            // Pela tela da música, duas classificações ao mesmo tempo
+            tela.onNodeWithText("Alfa").performClick()
+            tela.waitUntil(5000) { ha("Seguir") }
+            tela.onNodeWithText("Classificar").performClick(); tela.waitForIdle()
+            tela.onNodeWithText("Comunhão").performClick(); tela.onNodeWithText("Entrada").performClick(); tela.waitForIdle()
+            assertEquals(setOf(Classe.ENTRADA, Classe.COMUNHAO), b.pessoal.value.classes["a"])
+            assertTrue(ha("Entrada, Comunhão"))
+        }
+        val app = ApplicationProvider.getApplicationContext<CifrasApp>()
+        // Continua depois de fechar e abrir; tirar todas não deixa resto
+        tela.waitUntil(5000) { "ENTRADA" in File(app.filesDir, "pessoal.json").readText() }
+        val b = Biblioteca(app)
+        assertEquals(setOf(Classe.ENTRADA, Classe.COMUNHAO), b.pessoal.value.classes["a"])
+        fun Classe.t(letra: Char? = null) = Filtro(classe = this, letra = letra).aplicar(b.musicas.value, b.pessoal.value.classes).map { it.titulo }
+        assertEquals(listOf("Alfa", "Beta"), Classe.COMUNHAO.t())
+        assertEquals(listOf("Beta"), Classe.COMUNHAO.t('B'))
+        assertEquals(listOf("Alfa"), Classe.ENTRADA.t())
+        assertEquals(emptyList<String>(), Classe.GLORIA.t())
+        b.classificar("b", Classe.COMUNHAO)
+        assertEquals(setOf("a"), b.pessoal.value.classes.keys)
+    }
+
+    @Test fun classificacaoPronta() {
+        fun c(t: String) = br.cifras.app.dados.classesSugeridas(t)
+        assertEquals(setOf(Classe.ENTRADA, Classe.NOSSA_SENHORA, Classe.FINAL), c("A Escolhida (509)"))
+        assertEquals(setOf(Classe.COMUNHAO), c("Ré -  Tomai, Comei (212)"))
+        assertEquals(setOf(Classe.ADORACAO), c("D -  Noites Traiçoeiras (1562)"))
+        assertEquals(setOf(Classe.OFERTORIO), c("Cópia de A Ti Meu Deus"))
+        assertEquals(setOf(Classe.GLORIA), c("Glória a Deus nas Alturas  1647"))
+        assertEquals(setOf(Classe.PERDAO), c("Senhor que Vieste salvar… (244)"))
+        assertEquals(setOf(Classe.COMUNHAO), c("Oração pela Paz   ( 846 ) em D"))
+        assertEquals(setOf(Classe.ADORACAO), c("Em Tua  Presença - C  (1117)"))
+        assertEquals(setOf(Classe.OFERTORIO), c("V2  Este Pranto Em Minhas Mãos ( 314 )"))
+        assertEquals(emptySet<Classe>(), c("Música que ninguém conhece"))
+        System.getenv("NOMES")?.let { n -> File(n).readLines().forEach { println("CLASSE\t$it\t" + c(br.cifras.nucleo.tituloDoArquivo(it)).sorted().joinToString { it.rotulo }) } }
+        comDrive(mutableMapOf("a" to ("Santo (2075).txt" to "C\nUm verso"), "b" to ("Beta.txt" to "C\nDois")), "PASTA") { b ->
+            tela.setContent { Tema { androidx.compose.material3.Surface { Navegacao(b) } } }
+            fun ha(t: String) = tela.onAllNodesWithText(t).fetchSemanticsNodes().isNotEmpty()
+            tela.waitUntil(5000) { ha("Beta") }
+            tela.onNodeWithText("Santo (2075)").performClick()
+            tela.waitUntil(5000) { ha("Seguir") }
+            assertTrue(ha("Santo")) // aparece embaixo do título
+            b.classificar("a", Classe.SANTO); tela.waitForIdle()
+            assertEquals(emptySet<Classe>(), b.pessoal.value.classes["a"]) // tirar vale mais que a pronta
+            assertTrue(ha("Classificar"))
+            b.classificar("a", Classe.SANTO); b.classificar("a", Classe.COMUNHAO)
+            assertEquals(setOf(Classe.SANTO, Classe.COMUNHAO), b.pessoal.value.classes["a"])
+        }
+    }
+
+    @Test fun filtroDeClassesNaLista() {
+        comDrive(mutableMapOf("a" to ("Alfa (C).txt" to "C\nUm verso"), "b" to ("Beta.txt" to "C\nDois"), "c" to ("Casa.txt" to "C\nTres")), "PASTA") { b ->
+            tela.setContent { Tema { androidx.compose.material3.Surface { Navegacao(b) } } }
+            fun ha(t: String) = tela.onAllNodesWithText(t).fetchSemanticsNodes().isNotEmpty()
+            tela.waitUntil(5000) { ha("Beta") }
+            tela.onNodeWithText("Beta").performTouchInput { longClick() }; tela.waitForIdle()
+            assertTrue(ha("Classificar")) // segurar o dedo abre a classificação sem abrir a música
+            assertTrue(tela.onAllNodesWithText("Abrindo do Google Drive").fetchSemanticsNodes().isEmpty())
+            b.classificar("a", Classe.ENTRADA); b.classificar("a", Classe.PERDAO); b.classificar("c", Classe.NOSSA_SENHORA)
+        }
+    }
+
+    @Test fun fotosDaClassificacao() {
+        val app = ApplicationProvider.getApplicationContext<CifrasApp>()
+        val l = listOf("A Escolhida (509)", "A Força da Eucaristia", "A Ti Meu Deus", "Agusta Rainha ( 794 )", "Bendito", "Cristo").map { Musica(it, it, Formato.GOOGLE, 1_773_576_000_000) }
+        File(app.filesDir, "lista.json").writeText(kotlinx.serialization.json.Json.encodeToString(l))
+        File(app.filesDir, "pessoal.json").writeText("""{"pasta":"x","classes":{"A Escolhida (509)":["ENTRADA","NOSSA_SENHORA"],"A Força da Eucaristia":["COMUNHAO"],"Bendito":["COMUNHAO","OFERTORIO","ADORACAO"]}}""")
+        val b = Biblioteca(app)
+        var folha by androidx.compose.runtime.mutableStateOf(false)
+        tela.setContent { Tema { androidx.compose.material3.Surface { if (folha) br.cifras.app.ui.ConteudoClasses("Bendito", b.pessoal.value.classes["Bendito"]!!) {} else br.cifras.app.ui.TelaInicio(b, {}, {}, {}) } } }
+        tela.waitForIdle(); foto("20-classes")
+        tela.onNodeWithText("Comunhão, Adoração", substring = true).assertExists()
+        tela.onAllNodesWithText("Entrada").onFirst().performClick(); tela.waitForIdle(); foto("21-entrada")
+        tela.onNodeWithText("1 música").assertIsDisplayed(); tela.onNodeWithText("Bendito").assertDoesNotExist()
+        tela.onAllNodesWithText("Entrada").onFirst().performClick(); tela.onNodeWithText("Perdão").performClick(); tela.waitForIdle(); foto("22-vazio")
+        tela.onNodeWithText("Nada encontrado").assertIsDisplayed()
+        tela.runOnIdle { folha = true }; tela.waitForIdle(); foto("23-folha")
+    }
+
     @Test fun exportarMantemOTomEscolhido() {
         comDrive(mutableMapOf("a" to ("Luz da Estrela (D).txt" to CANTO))) { b ->
             runBlocking { b.conectar("PASTA") }
@@ -278,7 +367,7 @@ class TelasTest {
     @Test fun filtros() {
         fun m(t: String, dia: Long, f: Formato = Formato.PDF) = Musica(t, t, f, dia)
         val l = listOf(m("Ésta", 3), m("abba", 1), m("Zelo", 2, Formato.GOOGLE), m("04 - Bem", 4))
-        fun Filtro.t() = aplicar(l, 5).map { it.titulo }
+        fun Filtro.t() = aplicar(l, agora = 5).map { it.titulo }
         assertEquals(listOf("abba", "04 - Bem", "Ésta", "Zelo"), Filtro().t())
         assertEquals(listOf("04 - Bem", "Ésta", "Zelo", "abba"), Filtro(ordem = Ordem.MODIFICADO, decrescente = true).t())
         assertEquals(listOf("Ésta"), Filtro(letra = 'E').t())

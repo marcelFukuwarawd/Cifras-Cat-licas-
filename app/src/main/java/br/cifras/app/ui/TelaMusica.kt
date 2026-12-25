@@ -96,6 +96,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.cifras.app.R
 import br.cifras.app.dados.Biblioteca
+import br.cifras.app.dados.rotulos
 import br.cifras.app.dados.Conteudo
 import br.cifras.app.dados.ErroDrive
 import br.cifras.app.voz.Ouvinte
@@ -143,6 +144,8 @@ fun TelaMusica(biblioteca: Biblioteca, id: String, playlistId: String?, voltar: 
     var erroVoz by remember { mutableStateOf<String?>(null) }
     var folhaTom by remember { mutableStateOf(false) }
     var folhaLetra by remember { mutableStateOf(false) }
+    val classes = pessoal.classes[id] ?: musica.sugeridas
+    var folhaClasses by remember { mutableStateOf(false) }
     var folhaPlaylists by remember { mutableStateOf(false) }
     var folhaPdf by remember { mutableStateOf(false) }
 
@@ -188,9 +191,13 @@ fun TelaMusica(biblioteca: Biblioteca, id: String, playlistId: String?, voltar: 
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
+                    Column(Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Classificar") { folhaClasses = true }) {
                         Text(musica.titulo, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (posicao >= 0) Text("${posicao + 1} de ${fila.size}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val rotulos = classes.rotulos().ifEmpty { "Classificar" }
+                        Row {
+                            if (posicao >= 0) Text("${posicao + 1} de ${fila.size} • ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            Text(rotulos, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 },
                 navigationIcon = { IconButton(voltar) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") } },
@@ -247,6 +254,7 @@ fun TelaMusica(biblioteca: Biblioteca, id: String, playlistId: String?, voltar: 
 
     if (folhaTom && cifra.tomOriginal != null) FolhaTom(cifra.tomOriginal!!, semitons, mudarTom) { folhaTom = false }
     if (folhaPdf && conteudo != null) FolhaPdf(musica.titulo, conteudo, semitons) { folhaPdf = false }
+    if (folhaClasses) FolhaClasses(musica.titulo, classes, { biblioteca.classificar(id, it) }) { folhaClasses = false }
     if (folhaPlaylists) FolhaPlaylists(biblioteca, pessoal.playlists, id) { folhaPlaylists = false }
     if (folhaLetra) ModalBottomSheet({ folhaLetra = false }) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp)) {
