@@ -1,10 +1,12 @@
 // As telas do aplicativo, iguais às do Android.
 import { criarBiblioteca, ajustesAtivos, ErroDrive, FILTRO, filtrar, idDoLink, PERIODOS, ROTULO } from './dados.js';
-import { SeguidorDaLetra, tomTransposto, transpor } from './nucleo/CifrasCatolicas-web.mjs';
+import { escrita, FIM, hoje, INICIO, lerAno, lerLeituras, noCalendario, somarDias, somarMeses } from './liturgia.js';
+import { enderecoYouTube, enderecoYouTubeMusic, SeguidorDaLetra, todasAsClasses, tomTransposto, transpor } from './nucleo/CifrasCatolicas-web.mjs';
 import { fichas, folhaDe, gravarPdf, nomeDoArquivo, paraImprimir } from './folha.js';
 import { ErroVoz, ouvirCanto } from './voz.js';
 
 const bib = criarBiblioteca();
+const CLASSES = todasAsClasses();
 const app = document.getElementById('app');
 
 // ---- Montagem de elementos ----
@@ -14,7 +16,8 @@ function h(marca, props = {}, ...filhos) {
   if (classes.length) el.className = classes.join(' ');
   for (const [k, v] of Object.entries(props)) {
     if (v == null || v === false) continue;
-    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    if (k.startsWith('on') && k.endsWith('capture')) el.addEventListener(k.slice(2, -7), v, true);
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else if (k === 'style') Object.assign(el.style, v);
     else if (k in el && typeof v !== 'string') el[k] = v;
     else el.setAttribute(k, v);
@@ -34,13 +37,19 @@ const ICONES = {
   playlist: 'M15 6H3v2h12V6zM15 10H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z',
   playlistMais: 'M14 10H2v2h12v-2zM14 6H2v2h12V6zM18 14v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM2 16h8v-2H2v2z', filtro: 'M10 18h4v-2h-4v2zM3 6v2h18V6H3zM6 13h12v-2H6v2z',
   microfone: 'M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zM17.3 11c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z', parar: 'M6 6h12v12H6z',
+  youtube: 'M5.5,5h13C20.4,5 22,6.6 22,8.5v7c0,1.9 -1.6,3.5 -3.5,3.5h-13C3.6,19 2,17.4 2,15.5v-7C2,6.6 3.6,5 5.5,5zM10,8.7v6.6l5.6,-3.3z',
+  youtubeMusic: 'M12,2.5a9.5,9.5 0,1 0,0 19a9.5,9.5 0,1 0,0 -19zM12,6.3a5.7,5.7 0,1 1,0 11.4a5.7,5.7 0,1 1,0 -11.4zM12,7.6a4.4,4.4 0,1 0,0 8.8a4.4,4.4 0,1 0,0 -8.8zM10.5,9.5v5l4,-2.5z',
+  baixo: 'M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z', cima: 'M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z',
+  liturgia: '<path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M6,5.5h12c1.1,0 2,0.9 2,2V18.5c0,1.1 -0.9,2 -2,2H6c-1.1,0 -2,-0.9 -2,-2V7.5C4,6.4 4.9,5.5 6,5.5zM8.2,3.3v3.7M15.8,3.3v3.7M12,10v7.5M9.3,12.5h5.4"/>',
   documento: 'M6.5 2C5.1 2 4 3.1 4 4.5v15C4 20.9 5.1 22 6.5 22h11c1.4 0 2.5-1.1 2.5-2.5V8l-6-6zM13.5 3.8L18.2 8.500h-3.7c-.6 0-1-.4-1-1zM7.5 11h9v1.7h-9zM7.5 14.2h9v1.7h-9zM7.5 17.4h9v1.7h-9z',
 };
 const svg = (caixa, w, alt, dentro) => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="0 0 ${caixa}" width="${w}" height="${alt}" fill="currentColor" aria-hidden="true">${dentro}</svg>`; return t.content.firstChild; };
 const PDF = '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.8" d="M14.2 3H6.4C5.6 3 5 3.6 5 4.4v15.2C5 20.4 5.6 21 6.4 21h11.2c.8 0 1.4-.6 1.4-1.4V7.8z"/><path d="M11.7 10.2c.9 0 .6 2.3 0 3.8c-.7 1.8-2 3.5-2.9 3.4c-.9-.3 1-2.2 3.1-2.700c1.700-.4 3.800-.3 3.700 .5c-.2 .7-2.400-.2-3.500-1.500c-.9-1.100-1.200-3.500-.4-3.500z"/></g><path d="M13.8 2.6v5.6h5.6z"/>';
-const ic = (nome, tam = 24) => svg('24 24', tam, tam, nome === 'pdf' ? PDF : `<path fill-rule="evenodd" d="${ICONES[nome]}"/>`);
+const ic = (nome, tam = 24) => svg('24 24', tam, tam, nome === 'pdf' ? PDF : ICONES[nome][0] === '<' ? ICONES[nome] : `<path fill-rule="evenodd" d="${ICONES[nome]}"/>`);
 const cruz = () => svg('40 44', 25, 28, '<path fill="#D9A566" d="M18.3 17V9.300L16.300 6.800L20 3L23.700 6.800L21.700 9.300V17H28.500L31 15L35 18.700L31 22.400L28.500 20.400H21.700V34.700L23.700 37.200L20 41L16.300 37.200L18.300 34.700V20.400H11.500L9 22.400L5 18.700L9 15L11.500 17z"/><path fill="none" stroke="#CDB592" stroke-width=".8" stroke-linecap="round" d="M11 7.5L15.8 12.3M8.8 10.5L12.8 14.2M29 7.5L24.2 12.3M31.2 10.5L27.2 14.2M11 30L15.8 25.2M8.8 27L12.8 23.3M29 30L24.2 25.2M31.2 27L27.2 23.3"/>');
 
+/** "Entrada, Comunhão", sempre na mesma ordem. */
+const rotulos = classes => CLASSES.filter(c => classes.includes(c.id)).map(c => c.rotulo).join(', ');
 const contar = (n, um, varios) => n === 1 ? `1 ${um}` : `${n} ${varios}`;
 const data = t => new Date(t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
 const normalizar = s => ((s + 5) % 12 + 12) % 12 - 5; // deslocamento mais curto: -5 a +6 semitons
@@ -52,10 +61,24 @@ function opcao(texto, escolhida, onclick) { return h('button.opcao' + (escolhida
 
 function vazio(icone, titulo, texto, acao) { return h('div.vazio', {}, ic(icone, 48), h('h2', {}, titulo), h('p', {}, texto), acao); }
 
-function itemMusica(m, detalhe, aoTocar, fim) {
-  return h('div.item', {}, h('button.corpo', { onclick: aoTocar },
+function itemMusica(m, detalhe, aoTocar, fim, classes, aoSegurar) {
+  return h('div.item', {}, h('button.corpo', { onclick: aoTocar, ...(aoSegurar && segurar(aoSegurar)) },
     m.formato === 'PDF' ? h('span.selo', {}, h('i', {}, ic('pdf')), h('b', {}, 'PDF')) : h('span.selo', {}, h('i', {}, ic('nota')), h('em', {}, ic('documento', 11))),
-    h('span.nomes', {}, h('strong', {}, m.titulo), h('small', {}, detalhe))), fim && h('span.fim', {}, fim));
+    h('span.nomes', {}, h('strong', {}, m.titulo), h('small', {}, detalhe), classes && h('small.classes', {}, classes))), fim && h('span.fim', {}, fim));
+}
+
+/** Segurar o dedo (ou o botão direito do mouse). O toque que vem depois não conta. */
+function segurar(acao) {
+  let espera = null, x = 0, y = 0, feito = false;
+  const largar = () => { clearTimeout(espera); espera = null; };
+  const agora = () => { largar(); feito = true; acao(); };
+  return {
+    onpointerdown: e => { feito = false; x = e.clientX; y = e.clientY; largar(); if (e.pointerType !== 'mouse') espera = setTimeout(agora, 500); },
+    onpointermove: e => { if (espera && Math.hypot(e.clientX - x, e.clientY - y) > 10) largar(); },
+    onpointerup: largar, onpointercancel: largar,
+    oncontextmenu: e => { e.preventDefault(); if (!feito) agora(); },
+    onclickcapture: e => { if (feito) { feito = false; e.stopImmediatePropagation(); e.preventDefault(); } },
+  };
 }
 
 function campoBusca(valor, aoMudar) {
@@ -139,6 +162,11 @@ function folhaPlaylists(musica) {
     })]);
 }
 
+/** Folha para marcar em que momentos a música é usada; dá para marcar vários. */
+function folhaClasses(m) {
+  folha(() => { const suas = bib.classesDe(m); return [h('h2', {}, 'Classificar'), h('p.suave', {}, m.titulo), h('div.grupo', {}, CLASSES.map(c => opcao(c.rotulo, suas.includes(c.id), () => bib.classificar(m, c.id))))]; });
+}
+
 // ---- Navegação: pilha de telas. As de baixo continuam montadas, com a rolagem onde estava. ----
 const pilha = [];
 function empilhar(criar, trocando) {
@@ -165,18 +193,18 @@ bib.ouvir(() => { for (const t of [...pilha]) t.atualizar?.(); });
 let filtroGuardado = { ...FILTRO }; // ordem e filtros valem enquanto o app está aberto
 
 function telaInicio() {
-  let aba = 0, busca = '', letra = null;
+  let aba = 0, busca = '', letra = null, classe = null;
   const titulo = h('h1.marca'), avisos = h('div'), corpo = h('div.corpo-tela'), flutuante = h('button.flutuante', { onclick: () => pedirNome('Nova playlist', '', 'Criar', n => empilhar(() => telaPlaylist(bib.criarPlaylist(n)))) }, ic('mais'), 'Nova playlist');
-  const abas = ['Músicas', 'Playlists'].map((t, i) => h('button', { onclick: () => { if (aba !== i) { aba = i; tudo(); } } }, h('i', {}, ic(i ? 'playlist' : 'nota')), t));
+  const abas = ['Músicas', 'Playlists', 'Liturgia'].map((t, i) => h('button', { onclick: () => { if (aba !== i) { aba = i; tudo(); } } }, h('i', {}, ic(['nota', 'playlist', 'liturgia'][i])), t));
   const el = h('section.tela', {},
     h('header.barra', {}, h('div.titulo', {}, titulo), botaoMenu('Mais opções', () => [bib.pessoal.pasta && ['Atualizar agora', () => bib.atualizar()], ['Pasta das músicas', () => empilhar(telaConectar)]])),
     avisos, corpo, flutuante, h('nav.abas', {}, abas));
 
   // Partes da lista de músicas
-  const letras = h('div.letras'), lista = h('div.itens'), contador = h('p.contador'), bolinha = h('span.bolinha');
+  const letras = h('div.letras'), momentos = h('div.letras.momentos'), calendario = telaCalendario(), lista = h('div.itens'), contador = h('p.contador'), bolinha = h('span.bolinha');
   const roda = h('div.puxar', {}, girando(24)), rolagem = h('div.rolagem', {}, contador, lista);
   const busca_ = campoBusca('', t => { busca = t; mostrar(true); });
-  const painel = h('div.painel', {}, h('div.topo', {}, busca_, h('span.com-bolinha', {}, botaoIcone('filtro', 'Ordenar e filtrar', () => folhaFiltros(() => mostrar(true))), bolinha)), letras, h('div.area', {}, roda, rolagem));
+  const painel = h('div.painel', {}, h('div.topo', {}, busca_, h('span.com-bolinha', {}, botaoIcone('filtro', 'Ordenar e filtrar', () => folhaFiltros(() => mostrar(true))), bolinha)), letras, momentos, h('div.area', {}, roda, rolagem));
   puxarParaAtualizar(rolagem, roda, () => bib.atualizar());
 
   function mostrar(doComeco) {
@@ -186,15 +214,18 @@ function telaInicio() {
     letras.replaceChildren(opcao('Todas', !letra, () => { letra = null; mostrar(true); }),
       ...[...new Set(bib.musicas.map(m => m.letra))].sort((a, b) => (a === '#') - (b === '#') || (a < b ? -1 : 1)).map(l => opcao(l, letra === l, () => { letra = letra === l ? null : l; mostrar(true); })));
     letras.scrollLeft = x;
-    const achadas = filtrar(bib.musicas, filtroGuardado, busca, letra);
+    const xm = momentos.scrollLeft;
+    momentos.replaceChildren(...CLASSES.map(c => opcao(c.rotulo, classe === c.id, () => { classe = classe === c.id ? null : c.id; mostrar(true); })));
+    momentos.scrollLeft = xm;
+    const daClasse = m => bib.classesDe(m).includes(classe), achadas = filtrar(bib.musicas, filtroGuardado, busca, letra, classe && daClasse);
     contador.textContent = contar(achadas.length, 'música', 'músicas');
     lista.replaceChildren(...(!achadas.length && bib.musicas.length
-      ? [vazio('filtro', 'Nada encontrado', 'Tente outra palavra ou limpe os filtros.', h('button.texto', { onclick: () => { const c = busca_.querySelector('input'); c.value = ''; busca_.querySelector('button').hidden = true; busca = ''; letra = null; filtroGuardado = { ...FILTRO }; mostrar(true); } }, 'Limpar tudo'))]
-      : achadas.map(m => itemMusica(m, m.modificado > 0 ? `${ROTULO[m.formato]} • editada em ${data(m.modificado)}` : ROTULO[m.formato], () => empilhar(() => telaMusica(m.id, null)), ic('direita')))));
+      ? [vazio('filtro', 'Nada encontrado', classe && !bib.musicas.some(daClasse) ? `Nenhuma música classificada como ${CLASSES.find(c => c.id === classe).rotulo} ainda. Segure o dedo em uma música da lista para classificar.` : 'Tente outra palavra ou limpe os filtros.', h('button.texto', { onclick: () => { const c = busca_.querySelector('input'); c.value = ''; busca_.querySelector('button').hidden = true; busca = ''; letra = classe = null; filtroGuardado = { ...FILTRO }; mostrar(true); } }, 'Limpar tudo'))]
+      : achadas.map(m => itemMusica(m, m.modificado > 0 ? `${ROTULO[m.formato]} • editada em ${data(m.modificado)}` : ROTULO[m.formato], () => empilhar(() => telaMusica(m.id, null)), ic('direita'), rotulos(bib.classesDe(m)), () => folhaClasses(m)))));
     if (doComeco) rolagem.scrollTop = 0;
   }
 
-  let vistas = null, andando = null;
+  let vistas = null, classificadas = null, andando = null;
   function atualizar() {
     const a = bib.andamento;
     if (a !== andando) {
@@ -202,11 +233,12 @@ function telaInicio() {
       avisos.replaceChildren(...(a.tipo === 'falhou' ? [h('div.aviso', { role: 'alert' }, h('span', {}, a.mensagem), botaoIcone('fechar', 'Dispensar aviso', () => bib.dispensarAviso()))] : []));
       roda.classList.toggle('ativa', a.tipo === 'atualizando');
     }
+    if (aba === 2) { if (corpo.firstChild !== calendario.el) { corpo.replaceChildren(calendario.el); calendario.mostrar(); } return; }
     if (aba === 1) return corpo.replaceChildren(playlists());
     if (!bib.pessoal.pasta) return corpo.replaceChildren(vazio('nota', 'Escolha sua pasta', 'Cole o link da pasta do Google Drive onde estão as músicas. É uma vez só, e as letras são lidas direto de lá.', h('button.cheio', { onclick: () => empilhar(telaConectar) }, 'Colar link da pasta')));
     if (!bib.pessoal.chave && !bib.musicas.length) return corpo.replaceChildren(vazio('nota', 'Falta a chave do Google', 'É ela que deixa o navegador ver a lista da sua pasta. É uma vez só.', h('button.cheio', { onclick: () => empilhar(telaConectar) }, 'Colocar a chave')));
     if (corpo.firstChild !== painel) corpo.replaceChildren(painel);
-    if (vistas !== bib.musicas) { vistas = bib.musicas; mostrar(false); }
+    if (vistas !== bib.musicas || classificadas !== bib.pessoal.classes) { vistas = bib.musicas; classificadas = bib.pessoal.classes; mostrar(false); }
   }
   function playlists() {
     const existentes = new Set(bib.musicas.map(m => m.id));
@@ -214,15 +246,120 @@ function telaInicio() {
     return h('div.rolagem.playlists', {}, bib.pessoal.playlists.map(p => h('button.cartao', { onclick: () => empilhar(() => telaPlaylist(p.id)) }, ic('playlist'), h('span', {}, h('strong', {}, p.nome), h('small', {}, contar(p.musicas.filter(i => existentes.has(i)).length, 'música', 'músicas'))))));
   }
   function tudo() {
-    titulo.replaceChildren(aba ? 'Playlists' : 'Cifras Católicas', ...(aba ? [] : [cruz()]));
+    titulo.replaceChildren(['Cifras Católicas', 'Playlists', 'Liturgia'][aba], ...(aba ? [] : [cruz()]));
     abas.forEach((b, i) => { b.className = aba === i ? 'sim' : ''; b.setAttribute('aria-current', aba === i ? 'page' : 'false'); });
-    flutuante.hidden = aba === 0;
+    flutuante.hidden = aba !== 1;
     const y = rolagem.scrollTop;
     atualizar();
     if (aba === 0) rolagem.scrollTop = y || rolagem.guardado || 0; else rolagem.guardado = y;
   }
   tudo();
   return { el, atualizar };
+}
+
+// ---- Liturgia ----
+const corDe = c => '.cor-' + c.toLowerCase();
+const maiuscula = t => t[0].toUpperCase() + t.slice(1);
+const bolinha = c => h('i.cor' + corDe(c));
+
+/** Calendário do ano litúrgico, com a cor de cada dia, e as celebrações do mês. */
+function telaCalendario() {
+  let mes = null;
+  const el = h('div.rolagem.calendario');
+  async function mostrar(novo) {
+    const agora = hoje(), limitar = m => m < INICIO ? INICIO : m > FIM ? FIM : m;
+    const este = mes = limitar(novo ?? mes ?? agora.slice(0, 7));
+    let ano;
+    try { ano = await lerAno(este.slice(0, 4)); } catch { if (este === mes) el.replaceChildren(vazio('liturgia', 'Não consegui abrir o calendário', 'Confira a internet e tente de novo.', h('button.cheio', { onclick: () => mostrar() }, 'Tentar de novo'))); return; }
+    if (este !== mes) return;
+    const dias = [...ano.values()].filter(d => d.data.startsWith(este)), vagos = new Date(`${este}-01T12:00:00Z`).getUTCDay();
+    const abrir = d => empilhar(() => telaMissa(d.data));
+    const cores = [...new Map(dias.map(d => [d.ordemDaCor, d.cor])).entries()].sort((a, b) => a[0] - b[0]);
+    el.replaceChildren(
+      h('div.mes', {}, botaoIcone('esquerda', 'Mês anterior', () => mostrar(somarMeses(este, -1)), { disabled: este === INICIO }),
+        h('button', { title: 'Voltar para hoje', onclick: () => mostrar(hoje().slice(0, 7)) }, maiuscula(escrita(`${este}-01`, { month: 'long' })) + ' ' + este.slice(0, 4)),
+        botaoIcone('direita', 'Próximo mês', () => mostrar(somarMeses(este, 1)), { disabled: este === FIM })),
+      h('div.dias', {}, ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(t => h('small', {}, t)),
+        dias.map((d, i) => h('button' + corDe(d.cor) + (d.data === agora ? '.hoje' : '') + (d.destaque ? '.forte' : ''), {
+          style: i === 0 ? { gridColumnStart: String(vagos + 1) } : null, onclick: () => abrir(d), 'aria-label': `${d.dia}, ${d.nome}, ${d.cor}` + (d.data === agora ? ', hoje' : '') }, h('b.cor', {}, d.dia)))),
+      h('div.legenda', {}, cores.map(([, c]) => h('span', {}, bolinha(c), c))),
+      h('h2', {}, 'Celebrações em destaque'),
+      ...dias.filter(d => d.destaque).map(d => h('button.celebracao', { onclick: () => abrir(d) }, h('time', {}, `${d.data.slice(8)}/${d.data.slice(5, 7)}`), bolinha(d.cor),
+        h('span', {}, h('strong', {}, d.nome), h('small', {}, `${d.tempo} • Ano ${d.anoLiturgico}`)), ic('direita'))));
+    if (novo) el.scrollTop = 0;
+  }
+  return { el, mostrar: () => mostrar() };
+}
+
+/** Número de versículo colado na palavra: "12Vós sois". A letra só é do número antes de maiúscula: "3bNinguém", mas "16mas". */
+const VERSICULO = /(?<!\d)\d{1,3}(?:[a-d](?=[\p{Lu}“"‘])|(?=[\p{L}“"‘—]))/gu;
+function comVersiculos(texto) {
+  const partes = [];
+  let fim = 0;
+  for (const v of texto.matchAll(VERSICULO)) { partes.push(texto.slice(fim, v.index), h('sup', {}, v[0] + ' ')); fim = v.index + v[0].length; }
+  return [...partes, texto.slice(fim)];
+}
+
+/** A Missa de um dia: leituras e, em cada momento, sugestões das músicas da pasta. */
+function telaMissa(data) {
+  let leituras = { tipo: 'lendo' }, dia = null, viva = true;
+  const todas = new Set(), lidas = new Set(); // seções e leituras abertas
+  const topo = h('div'), area = h('div.rolagem.missa'), el = h('section.tela', {}, topo, h('div.corpo-tela', {}, area));
+
+  async function ir(nova) {
+    data = nova; dia = null; todas.clear(); lidas.clear();
+    topo.replaceChildren(barra(maiuscula(escrita(data, { weekday: 'long' })), voltar, [['esquerda', 'Dia anterior', -1], ['direita', 'Próximo dia', 1]].map(([i, t, n]) =>
+      botaoIcone(i, t, () => ir(somarDias(data, n)), { disabled: !noCalendario(somarDias(data, n)) })), escrita(data, { day: 'numeric', month: 'long', year: 'numeric' })));
+    area.scrollTop = 0;
+    buscar();
+    try { const d = (await lerAno(nova.slice(0, 4))).get(nova); if (data === nova) { dia = d; desenhar(); } }
+    catch { if (data === nova) area.replaceChildren(vazio('liturgia', 'Não consegui abrir o calendário', 'Confira a internet e tente de novo.', h('button.cheio', { onclick: () => ir(nova) }, 'Tentar de novo'))); }
+  }
+  async function buscar() {
+    const esta = data;
+    leituras = { tipo: 'lendo' }; desenhar();
+    let r;
+    try { const l = await lerLeituras(esta); r = l ? { tipo: 'pronto', l } : { tipo: 'sem' }; } catch { r = { tipo: 'falhou' }; }
+    if (viva && data === esta) { leituras = r; desenhar(); }
+  }
+
+  const alternar = (conjunto, k) => { if (!conjunto.delete(k)) conjunto.add(k); desenhar(); };
+  const secao = (titulo, ...dentro) => h('section', {}, h('h2', {}, titulo), dentro);
+  function sugestoes(m) {
+    const ids = dia.sugerir(m.classe, bib.musicas, bib.musicas.map(x => [...bib.classesDe(x)])), porId = new Map(bib.musicas.map(x => [x.id, x]));
+    const aberta = todas.has(m.id), lista = ids.map(i => porId.get(i));
+    return secao(m.rotulo, m.id === 'ACLAMACAO' && dia.semAleluia && h('p', {}, 'Neste dia não se canta o Aleluia.'),
+      !lista.length && h('p', {}, 'Nenhuma música da sua pasta com esta classificação para este dia.'),
+      (aberta ? lista : lista.slice(0, 3)).map(x => h('button.sugestao', { onclick: () => empilhar(() => telaMusica(x.id, null)) }, ic('nota', 20), h('span', {}, x.titulo), ic('direita'))),
+      lista.length > 3 && h('button.texto', { onclick: () => alternar(todas, m.id) }, aberta ? 'Ver menos' : `Ver mais ${lista.length - 3}`));
+  }
+  function leitura(l, k) {
+    const aberta = lidas.has(k);
+    return h('button.leitura', { 'aria-expanded': String(aberta), onclick: () => alternar(lidas, k) },
+      h('div', {}, h('strong', {}, [l.tipo, l.referencia].filter(t => t.trim()).join(': ') || l.titulo), ic(aberta ? 'cima' : 'baixo')),
+      l.refrao.trim() ? h('b', {}, l.refrao.trim()) : l.referencia.trim() && l.titulo.trim() && h('small', {}, l.titulo),
+      aberta && h('p', {}, comVersiculos(l.texto)));
+  }
+  const semLeituras = () => leituras.tipo === 'lendo' ? h('p.lendo', {}, girando(20), 'Buscando as leituras')
+    : leituras.tipo === 'sem' ? h('p', {}, 'As leituras deste dia ainda não foram publicadas na internet.')
+      : [h('p', {}, 'Não consegui buscar as leituras. Confira a internet e tente de novo.'), h('button.cheio', { onclick: buscar }, 'Tentar de novo')];
+
+  function desenhar() {
+    if (!dia) return area.replaceChildren(h('div.vazio', {}, girando()));
+    const y = area.scrollTop;
+    area.replaceChildren(
+      h('header.cor' + corDe(dia.cor), {}, h('h2', {}, dia.nome), h('p', {}, [dia.tempo, `Ano ${dia.anoLiturgico}`, dia.grau, `Cor: ${dia.cor.toLowerCase()}`].filter(Boolean).join(' • ')),
+        dia.facultativas.length > 0 && h('small', {}, `Memória facultativa: ${dia.facultativas.join('; ')}`)),
+      ...dia.momentos.flatMap(m => {
+        if (m.classe) return [sugestoes(m), m.id === 'PERDAO' && dia.domingoSemGloria && h('p', {}, 'Neste domingo não se canta o Glória.')];
+        if (leituras.tipo !== 'pronto') return m.id === 'PRIMEIRA' ? [secao('Leituras', semLeituras())] : [];
+        const l = leituras.l[m.id];
+        return l.length ? [secao(m.rotulo, l.map((x, i) => leitura(x, m.id + i)))] : [];
+      }).filter(Boolean),
+      h('small.fonte', {}, 'Leituras do serviço Liturgia Diária. As músicas são sugestões tiradas da sua pasta, pela classificação e pelo tempo litúrgico.'));
+    area.scrollTop = y;
+  }
+  return { el, aoEntrar: () => ir(data), aoSair() { viva = false; }, atualizar: () => { if (dia) desenhar(); } };
 }
 
 /** Puxar a lista para baixo relê a pasta. */
@@ -380,7 +517,8 @@ function rolarDevagar(area, destino) {
 function telaMusica(id, playlistId) {
   const musica = bib.musicas.find(m => m.id === id);
   if (!musica) return { el: h('section.tela', {}, vazio('nota', 'Música indisponível', 'Ela não está mais na pasta do Google Drive.', h('button.cheio', { onclick: voltar }, 'Voltar'))) };
-  let conteudo = null, seguidor = null, viva = true, linhas = [], atual = -1, desenhado = '';
+  const youtube = c => h('div.youtube', {}, [['YouTube Music', 'youtubeMusic', enderecoYouTubeMusic], ['YouTube', 'youtube', enderecoYouTube]].map(([nome, icone, endereco]) => h('a.texto', { href: endereco(musica.titulo, c), target: '_blank', rel: 'noopener' }, ic(icone, 20), nome)));
+  let conteudo = null, seguidor = null, viva = true, linhas = [], atual = -1, desenhado = '', topoDaFolha = null;
   let ouvindo = false, pronto = false, escutado = '', pararVoz = null, sessao = 0;
   const topo = h('div'), corpo = h('div.corpo-tela'), pe = h('div'), el = h('section.tela.musica', {}, topo, corpo, pe);
   const area = h('div.rolagem.cifra');
@@ -397,7 +535,11 @@ function telaMusica(id, playlistId) {
       temTexto() && h('button.icone.aa', { 'aria-label': 'Tamanho da letra', onclick: folhaLetra }, 'Aa'),
       pos < 0 ? [exportavel && botaoIcone('pdf', 'Exportar em PDF', folhaPdf), botaoIcone('playlistMais', 'Adicionar à playlist', () => folhaPlaylists(id))]
         : botaoMenu('Mais opções', () => [exportavel && ['Exportar em PDF', folhaPdf], ['Adicionar à playlist', () => folhaPlaylists(id)]]),
-    ].flat(4).filter(Boolean), pos >= 0 && `${pos + 1} de ${fila.length}`));
+    ].flat(4).filter(Boolean), [pos >= 0 && `${pos + 1} de ${fila.length} • `, h('span.classes', {}, rotulos(bib.classesDe(musica)) || 'Classificar')]));
+    const titulo = topo.querySelector('.titulo');
+    titulo.setAttribute('role', 'button'); titulo.tabIndex = 0; titulo.setAttribute('aria-label', `${musica.titulo}. Classificar`);
+    titulo.onclick = () => folhaClasses(musica);
+    titulo.onkeydown = e => { if (e.key === 'Enter') folhaClasses(musica); };
   }
 
   function desenhar() {
@@ -415,7 +557,7 @@ function telaMusica(id, playlistId) {
           : h('div.' + l.tipo.toLowerCase(), {}, l.texto);
       return h('div.linha-cifra' + (i === atual && ouvindo ? '.atual' : ''), { onclick: () => { if (ouvindo) { seguidor.irPara(i); destacar(i); } } }, dentro);
     });
-    area.replaceChildren(...linhas);
+    area.replaceChildren(topoDaFolha ??= youtube(c), ...linhas);
     if (primeira > 0) area.scrollTop = linhas[primeira].offsetTop + folga;
   }
 
@@ -496,7 +638,7 @@ function telaMusica(id, playlistId) {
       const c = await bib.abrir(musica);
       if (!viva) return;
       conteudo = c; seguidor = new SeguidorDaLetra(c.cifra);
-      if (c.paginas.length) corpo.replaceChildren(h('div.rolagem', {}, c.paginas.map(p => h('img.pagina', { src: p.url, alt: 'Página da cifra' }))));
+      if (c.paginas.length) corpo.replaceChildren(h('div.rolagem', {}, youtube(null), c.paginas.map(p => h('img.pagina', { src: p.url, alt: 'Página da cifra' }))));
       else if (!c.cifra.linhas.length) corpo.replaceChildren(vazio('nota', 'Arquivo sem texto', 'Não há texto para mostrar neste arquivo. Confira se ele está em branco no Google Drive.'));
       else { corpo.replaceChildren(area); cabecalho(); rodape(); desenhar(); return; }
       cabecalho();
@@ -552,6 +694,7 @@ empilhar(telaInicio);
 let ultima = 0;
 const conferir = () => { if (!document.hidden && Date.now() - ultima > 4000) { ultima = Date.now(); bib.atualizar(); } };
 conferir();
+lerAno(hoje().slice(0, 4)).catch(() => {}); // deixa o calendário do ano pronto para abrir sem internet
 setInterval(conferir, 5 * 60000);
 document.addEventListener('visibilitychange', conferir);
 navigator.storage?.persist?.().catch(() => {});

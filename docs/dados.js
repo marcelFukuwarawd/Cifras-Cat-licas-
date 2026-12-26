@@ -1,7 +1,7 @@
 // A pasta do Drive, a lista de músicas e o que é do usuário. Nenhuma letra é gravada no aparelho.
 import { inflateSync } from './terceiros/fflate.js';
 globalThis.descompactar = t => { const r = inflateSync(new Uint8Array(t.buffer, t.byteOffset, t.length)); return new Int8Array(r.buffer, r.byteOffset, r.length); };
-const { chaveDe, ehDaBiblioteca, extrair, lerCifra, paraBusca, tituloDe } = await import('./nucleo/CifrasCatolicas-web.mjs');
+const { chaveDe, ehDaBiblioteca, extrair, lerCifra, paraBusca, sugeridasPara, tituloDe } = await import('./nucleo/CifrasCatolicas-web.mjs');
 
 export const ROTULO = { GOOGLE: 'Google Docs', PDF: 'PDF', WORD: 'Word', TEXTO: 'Texto' };
 const API = 'https://www.googleapis.com/drive/v3/files';
@@ -82,7 +82,7 @@ async function baixar(m, chave) {
 
 function completar(m) {
   const titulo = tituloDe(m.nome), chave = chaveDe(titulo), l = chave[0] ?? '';
-  return { ...m, titulo, chave, busca: paraBusca(titulo), letra: l >= 'a' && l <= 'z' ? l.toUpperCase() : '#' };
+  return { ...m, titulo, chave, busca: paraBusca(titulo), sugeridas: sugeridasPara(titulo), letra: l >= 'a' && l <= 'z' ? l.toUpperCase() : '#' };
 }
 
 const guardado = (nome, padrao) => { try { return JSON.parse(localStorage.getItem(nome)) ?? padrao; } catch { return padrao; } };
@@ -93,7 +93,7 @@ const doEndereco = new URLSearchParams(location.hash.slice(1));
 
 class Biblioteca {
   musicas = guardado('lista', []).map(completar);
-  pessoal = { pasta: null, chave: null, playlists: [], tons: {}, tamanhoLetra: 18, ...guardado('pessoal', {}) };
+  pessoal = { pasta: null, chave: null, playlists: [], tons: {}, classes: {}, tamanhoLetra: 18, ...guardado('pessoal', {}) };
   andamento = { tipo: 'parado' };
   #ouvintes = new Set();
   #abertas = new Map();
@@ -126,6 +126,15 @@ class Biblioteca {
   }
   mudarPlaylist(id, alteracao) { this.mudar(x => ({ playlists: x.playlists.map(p => p.id === id ? { ...p, ...alteracao(p) } : p) })); }
   apagarPlaylist(id) { this.mudar(x => ({ playlists: x.playlists.filter(p => p.id !== id) })); }
+
+  /** As classificações de uma música: as do usuário ou, se ele não mexeu, as que já vêm prontas. */
+  classesDe(m) { return this.pessoal.classes[m.id] ?? m.sugeridas; }
+  /** Põe ou tira uma classificação da música. */
+  classificar(m, classe) {
+    const atuais = this.classesDe(m), novas = atuais.includes(classe) ? atuais.filter(c => c !== classe) : [...atuais, classe];
+    const iguais = novas.length === m.sugeridas.length && novas.every(c => m.sugeridas.includes(c));
+    this.mudar(p => { const classes = { ...p.classes }; if (iguais) delete classes[m.id]; else classes[m.id] = novas; return { classes }; });
+  }
 
   /** Confere a pasta antes de guardá-la; lança ErroDrive se não servir. */
   async conectar(pasta, chave) {
@@ -183,12 +192,12 @@ export const PERIODOS = [['7 dias', 7], ['30 dias', 30], ['1 ano', 365]];
 export const FILTRO = { ordem: 'NOME', decrescente: false, formatos: [], periodo: null };
 export const ajustesAtivos = f => [f.ordem !== 'NOME' || f.decrescente, f.formatos.length > 0, f.periodo != null].filter(Boolean).length;
 
-export function filtrar(musicas, f, busca = '', letra = null) {
+export function filtrar(musicas, f, busca = '', letra = null, comClasse = null) {
   const termos = paraBusca(busca).split(' ').filter(t => t.trim());
   const porNome = (a, b) => (a.letra === '#') - (b.letra === '#') || (a.chave < b.chave ? -1 : a.chave > b.chave ? 1 : 0);
   const base = f.ordem === 'NOME' ? porNome : (a, b) => a.modificado - b.modificado;
   const agora = Date.now();
-  return musicas.filter(m => (!letra || m.letra === letra) && (!f.formatos.length || f.formatos.includes(m.formato)) &&
+  return musicas.filter(m => (!letra || m.letra === letra) && (!comClasse || comClasse(m)) && (!f.formatos.length || f.formatos.includes(m.formato)) &&
     (f.periodo == null || agora - m.modificado <= f.periodo * 86400000) && termos.every(t => m.busca.includes(t)))
     .sort((a, b) => (f.decrescente ? base(b, a) : base(a, b)) || porNome(a, b));
 }

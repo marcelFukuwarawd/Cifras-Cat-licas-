@@ -1,0 +1,40 @@
+// O que a página (docs/) chama das regras do aplicativo.
+package br.cifras.app.dados
+
+import br.cifras.nucleo.CifraLida
+import br.cifras.nucleo.objeto
+
+class Musica(val id: String, val titulo: String, val sugeridas: Set<Classe>)
+
+/** Todas as classificações, na ordem da Missa: {id, rotulo}. */
+@JsExport fun todasAsClasses(): Array<dynamic> = Classe.entries.map { objeto("id" to it.name, "rotulo" to it.rotulo) }.toTypedArray()
+@JsExport fun sugeridasPara(titulo: String): Array<String> = classesSugeridas(titulo).sorted().map { it.name }.toTypedArray()
+
+@JsExport fun enderecoYouTubeMusic(titulo: String, c: CifraLida?): String = buscaNoYouTubeMusic(titulo, c?.cifra)
+@JsExport fun enderecoYouTube(titulo: String, c: CifraLida?): String = buscaNoYouTube(titulo, c?.cifra)
+
+/** Um dia do calendário litúrgico, a partir da linha dele em docs/liturgia. */
+@JsExport
+class DiaDaMissa(ano: Int, linha: String) {
+    private val d = lerDia(ano, linha)
+    val dia: Int = d.data.dayOfMonth
+    val mes: Int = d.data.monthValue
+    val nome: String = d.nome
+    val grau: String = d.grau.rotulo
+    val cor: String = d.cor.rotulo
+    val ordemDaCor: Int = d.cor.ordinal
+    val tempo: String = d.tempo.rotulo
+    val anoLiturgico: String = d.ano.toString()
+    val facultativas: Array<String> = d.facultativas.toTypedArray()
+    val destaque: Boolean = d.destaque
+    val semAleluia: Boolean = semAleluia(d)
+    val domingoSemGloria: Boolean = d.grau == Grau.DOMINGO && !temGloria(d)
+    /** {id, rotulo, classe}, na ordem em que acontecem; classe só nos que recebem músicas. */
+    val momentos: Array<dynamic> = momentos(d).map { objeto("id" to it.name, "rotulo" to it.rotulo, "classe" to it.classe?.name) }.toTypedArray()
+
+    /** Códigos das músicas sugeridas. [musicas]: {id, titulo}; [classes]: as classificações de cada uma, na mesma ordem. */
+    fun sugerir(classe: String, musicas: Array<dynamic>, classes: Array<Array<String>>): Array<String> {
+        val delas = musicas.indices.associate { (musicas[it].id as String) to classes[it].map(Classe::valueOf).toSet() }
+        return sugerir(d, Classe.valueOf(classe), musicas.map { Musica(it.id as String, it.titulo as String, emptySet()) }, delas).map { it.id }.toTypedArray()
+    }
+}

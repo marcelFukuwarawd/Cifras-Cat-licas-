@@ -1,7 +1,7 @@
 // O que a página (docs/) chama do núcleo.
 package br.cifras.nucleo
 
-private fun objeto(vararg campos: Pair<String, Any?>): dynamic {
+internal fun objeto(vararg campos: Pair<String, Any?>): dynamic {
     val o: dynamic = js("({})")
     campos.forEach { (k, v) -> o[k] = v }
     return o

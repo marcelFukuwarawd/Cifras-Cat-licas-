@@ -29,15 +29,6 @@ class Conteudo(val cifra: Cifra, val paginas: List<Bitmap> = emptyList())
 @Serializable
 data class Playlist(val id: String, val nome: String, val musicas: List<String> = emptyList())
 
-/** Momento da missa ou tema, na ordem da missa. Cada música pode ter vários. */
-enum class Classe(val rotulo: String) {
-    ENTRADA("Entrada"), PERDAO("Perdão"), GLORIA("Glória"), ACLAMACAO("Aclamação"), OFERTORIO("Ofertório"), SANTO("Santo"),
-    CORDEIRO("Cordeiro"), COMUNHAO("Comunhão"), ADORACAO("Adoração"), NOSSA_SENHORA("Nossa Senhora"), FINAL("Final"),
-}
-
-/** "Entrada, Comunhão", sempre na mesma ordem. */
-fun Set<Classe>?.rotulos(): String = orEmpty().sorted().joinToString { it.rotulo }
-
 /** O que é do usuário (e não do Drive). */
 @Serializable
 data class Pessoal(
