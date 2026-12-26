@@ -316,10 +316,12 @@ class TelasTest {
             runBlocking { b.conectar("PASTA") }
             tela.setContent { Tema { androidx.compose.material3.Surface { br.cifras.app.ui.TelaMusica(b, "a", null, {}) {} } } }
             tela.waitUntil(5000) { tela.onAllNodesWithText("original").fetchSemanticsNodes().isNotEmpty() }; foto("30-youtube")
-            tela.onNodeWithText("Ouvir no YouTube").performClick(); tela.waitForIdle()
-            val i = org.robolectric.Shadows.shadowOf(ApplicationProvider.getApplicationContext<CifrasApp>()).nextStartedActivity
-            assertEquals(android.content.Intent.ACTION_VIEW, i.action)
-            assertTrue(i.dataString!!, i.dataString!!.startsWith("https://www.youtube.com/results?search_query=luz+da+estrela+"))
+            for ((botao, inicio) in listOf("YouTube Music" to "https://music.youtube.com/search?q=luz+da+estrela+", "YouTube" to "https://www.youtube.com/results?search_query=luz+da+estrela+")) {
+                tela.onNodeWithText(botao).performClick(); tela.waitForIdle()
+                val i = org.robolectric.Shadows.shadowOf(ApplicationProvider.getApplicationContext<CifrasApp>()).nextStartedActivity
+                assertEquals(android.content.Intent.ACTION_VIEW, i.action)
+                assertTrue(i.dataString!!, i.dataString!!.startsWith(inicio)); assertEquals(botao == "YouTube", "cat%C3%B3lica" in i.dataString!!)
+            }
         }
     }
 

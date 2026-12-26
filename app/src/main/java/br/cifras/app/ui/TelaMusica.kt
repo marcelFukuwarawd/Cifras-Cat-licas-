@@ -1,6 +1,7 @@
 package br.cifras.app.ui
 
 import br.cifras.app.dados.buscaNoYouTube
+import br.cifras.app.dados.buscaNoYouTubeMusic
 import android.widget.Toast
 import android.net.Uri
 import android.content.Intent
@@ -247,11 +248,11 @@ fun TelaMusica(biblioteca: Biblioteca, id: String, playlistId: String?, voltar: 
                     (carga?.exceptionOrNull() as? ErroDrive)?.message ?: "A letra é lida direto do Google Drive. Confira a internet e tente de novo.", Modifier.fillMaxSize(),
                 ) { Button({ tentativa++ }) { Text("Tentar de novo") } }
                 conteudo.paginas.isNotEmpty() -> LazyColumn(Modifier.fillMaxSize()) {
-                    item { BotaoYouTube(musica.titulo, null) }
+                    item { BotoesYouTube(musica.titulo, null) }
                     items(conteudo.paginas) { Image(it.asImageBitmap(), "Página da cifra", Modifier.fillMaxWidth().aspectRatio(it.width / it.height.toFloat())) }
                 }
                 cifra.linhas.isEmpty() -> Vazio(R.drawable.ic_nota, "Arquivo sem texto", "Não há texto para mostrar neste arquivo. Confira se ele está em branco no Google Drive.", Modifier.fillMaxSize())
-                else -> FolhaCifra(cifra, semitons, pessoal.tamanhoLetra, linhaAtual.takeIf { ouvindo } ?: -1, { BotaoYouTube(musica.titulo, cifra) }) { i ->
+                else -> FolhaCifra(cifra, semitons, pessoal.tamanhoLetra, linhaAtual.takeIf { ouvindo } ?: -1, { BotoesYouTube(musica.titulo, cifra) }) { i ->
                     if (ouvindo) { seguidor.irPara(i); linhaAtual = i }
                 }
             }
@@ -275,16 +276,21 @@ fun TelaMusica(biblioteca: Biblioteca, id: String, playlistId: String?, voltar: 
     erroVoz?.let { AlertDialog({ erroVoz = null }, { TextButton({ erroVoz = null }) { Text("Entendi") } }, title = { Text("Microfone") }, text = { Text(it) }) }
 }
 
-/** Abre a busca da música no aplicativo do YouTube ou, sem ele, no navegador. */
+/** Abrem a busca da música no aplicativo ou, sem ele, no navegador. O YouTube Music vem primeiro. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun BotaoYouTube(titulo: String, cifra: Cifra?) {
+private fun BotoesYouTube(titulo: String, cifra: Cifra?) {
     val contexto = LocalContext.current
-    TextButton({
-        try { contexto.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(buscaNoYouTube(titulo, cifra)))) }
+    @Composable fun botao(nome: String, icone: Int, endereco: () -> String) = TextButton({
+        try { contexto.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(endereco()))) }
         catch (_: ActivityNotFoundException) { Toast.makeText(contexto, "Não encontrei o YouTube nem um navegador neste celular.", Toast.LENGTH_LONG).show() }
-    }, Modifier.padding(start = 8.dp), contentPadding = PaddingValues(horizontal = 12.dp)) {
-        Icon(painterResource(R.drawable.ic_youtube), null, Modifier.size(20.dp))
-        Text("Ouvir no YouTube", Modifier.padding(start = 8.dp))
+    }, contentPadding = PaddingValues(horizontal = 12.dp)) {
+        Icon(painterResource(icone), null, Modifier.size(20.dp))
+        Text(nome, Modifier.padding(start = 8.dp))
+    }
+    androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 8.dp)) {
+        botao("YouTube Music", R.drawable.ic_youtube_music) { buscaNoYouTubeMusic(titulo, cifra) }
+        botao("YouTube", R.drawable.ic_youtube) { buscaNoYouTube(titulo, cifra) }
     }
 }
 
