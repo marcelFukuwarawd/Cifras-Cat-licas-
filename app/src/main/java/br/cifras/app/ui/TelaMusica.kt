@@ -1,5 +1,10 @@
 package br.cifras.app.ui
 
+import br.cifras.app.dados.buscaNoYouTube
+import android.widget.Toast
+import android.net.Uri
+import android.content.Intent
+import android.content.ActivityNotFoundException
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -242,10 +247,11 @@ fun TelaMusica(biblioteca: Biblioteca, id: String, playlistId: String?, voltar: 
                     (carga?.exceptionOrNull() as? ErroDrive)?.message ?: "A letra é lida direto do Google Drive. Confira a internet e tente de novo.", Modifier.fillMaxSize(),
                 ) { Button({ tentativa++ }) { Text("Tentar de novo") } }
                 conteudo.paginas.isNotEmpty() -> LazyColumn(Modifier.fillMaxSize()) {
+                    item { BotaoYouTube(musica.titulo, null) }
                     items(conteudo.paginas) { Image(it.asImageBitmap(), "Página da cifra", Modifier.fillMaxWidth().aspectRatio(it.width / it.height.toFloat())) }
                 }
                 cifra.linhas.isEmpty() -> Vazio(R.drawable.ic_nota, "Arquivo sem texto", "Não há texto para mostrar neste arquivo. Confira se ele está em branco no Google Drive.", Modifier.fillMaxSize())
-                else -> FolhaCifra(cifra, semitons, pessoal.tamanhoLetra, linhaAtual.takeIf { ouvindo } ?: -1) { i ->
+                else -> FolhaCifra(cifra, semitons, pessoal.tamanhoLetra, linhaAtual.takeIf { ouvindo } ?: -1, { BotaoYouTube(musica.titulo, cifra) }) { i ->
                     if (ouvindo) { seguidor.irPara(i); linhaAtual = i }
                 }
             }
@@ -269,9 +275,22 @@ fun TelaMusica(biblioteca: Biblioteca, id: String, playlistId: String?, voltar: 
     erroVoz?.let { AlertDialog({ erroVoz = null }, { TextButton({ erroVoz = null }) { Text("Entendi") } }, title = { Text("Microfone") }, text = { Text(it) }) }
 }
 
+/** Abre a busca da música no aplicativo do YouTube ou, sem ele, no navegador. */
+@Composable
+private fun BotaoYouTube(titulo: String, cifra: Cifra?) {
+    val contexto = LocalContext.current
+    TextButton({
+        try { contexto.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(buscaNoYouTube(titulo, cifra)))) }
+        catch (_: ActivityNotFoundException) { Toast.makeText(contexto, "Não encontrei o YouTube nem um navegador neste celular.", Toast.LENGTH_LONG).show() }
+    }, Modifier.padding(start = 8.dp), contentPadding = PaddingValues(horizontal = 12.dp)) {
+        Icon(painterResource(R.drawable.ic_youtube), null, Modifier.size(20.dp))
+        Text("Ouvir no YouTube", Modifier.padding(start = 8.dp))
+    }
+}
+
 /** A cifra em si. Com [atual] >= 0, destaca a linha cantada e rola devagar para mantê-la no terço de cima. */
 @Composable
-fun FolhaCifra(cifra: Cifra, semitons: Int, tamanho: Float, atual: Int, aoTocar: (Int) -> Unit) {
+fun FolhaCifra(cifra: Cifra, semitons: Int, tamanho: Float, atual: Int, topo: @Composable () -> Unit = {}, aoTocar: (Int) -> Unit) {
     val rolagem = rememberLazyListState()
     val medidor = rememberTextMeasurer(cacheSize = 0)
     val cores = MaterialTheme.colorScheme
@@ -295,6 +314,7 @@ fun FolhaCifra(cifra: Cifra, semitons: Int, tamanho: Float, atual: Int, aoTocar:
         // Com o acompanhamento ligado sobra espaço no fim, para a última linha também subir.
         LazyColumn(Modifier.fillMaxSize(), rolagem, PaddingValues(top = 8.dp, bottom = if (atual >= 0) maxHeight * 0.6f else 32.dp)) {
             itemsIndexed(cifra.linhas) { i, l ->
+                if (i == 0) topo()
                 val fundo by animateColorAsState(if (i == atual) cores.primaryContainer.copy(alpha = 0.75f) else Color.Transparent, tween(400), label = "destaque")
                 Box(
                     Modifier.fillMaxWidth().padding(horizontal = margem - 8.dp).clip(RoundedCornerShape(8.dp)).background(fundo)

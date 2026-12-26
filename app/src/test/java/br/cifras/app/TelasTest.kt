@@ -308,6 +308,21 @@ class TelasTest {
         }
     }
 
+    @Test fun ouvirNoYouTube() {
+        fun q(t: String, letra: String) = java.net.URLDecoder.decode(br.cifras.app.dados.buscaNoYouTube(t, LeitorCifra.ler(letra)).substringAfter("search_query="), "UTF-8")
+        assertEquals("nasceu em belem a casa do pao música católica", q("Nasceu em Belém, a Casa do Pão (C)", "C\nAs nossas mãos se abrem"))
+        assertEquals("romaria uma linha qualquer de teste música católica", q("Romaria", "C\nRomaria\n\nC\n1. Uma linha qualquer de teste"))
+        comDrive(mutableMapOf("a" to ("Luz da Estrela (D).txt" to CANTO))) { b ->
+            runBlocking { b.conectar("PASTA") }
+            tela.setContent { Tema { androidx.compose.material3.Surface { br.cifras.app.ui.TelaMusica(b, "a", null, {}) {} } } }
+            tela.waitUntil(5000) { tela.onAllNodesWithText("original").fetchSemanticsNodes().isNotEmpty() }; foto("30-youtube")
+            tela.onNodeWithText("Ouvir no YouTube").performClick(); tela.waitForIdle()
+            val i = org.robolectric.Shadows.shadowOf(ApplicationProvider.getApplicationContext<CifrasApp>()).nextStartedActivity
+            assertEquals(android.content.Intent.ACTION_VIEW, i.action)
+            assertTrue(i.dataString!!, i.dataString!!.startsWith("https://www.youtube.com/results?search_query=luz+da+estrela+"))
+        }
+    }
+
     @Test fun exportarDentroDaPlaylist() {
         comDrive(mutableMapOf("a" to ("Luz da Estrela (D).txt" to CANTO))) { b ->
             runBlocking { b.conectar("PASTA") }
