@@ -87,7 +87,7 @@ import br.cifras.app.dados.Pessoal
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TelaInicio(biblioteca: Biblioteca, abrirMusica: (String) -> Unit, abrirPlaylist: (String) -> Unit, conectar: () -> Unit) {
+fun TelaInicio(biblioteca: Biblioteca, abrirMusica: (String) -> Unit, abrirPlaylist: (String) -> Unit, conectar: () -> Unit, abrirMissa: (java.time.LocalDate) -> Unit = {}) {
     val musicas by biblioteca.musicas.collectAsStateWithLifecycle()
     val pessoal by biblioteca.pessoal.collectAsStateWithLifecycle()
     val andamento by biblioteca.andamento.collectAsStateWithLifecycle()
@@ -100,7 +100,7 @@ fun TelaInicio(biblioteca: Biblioteca, abrirMusica: (String) -> Unit, abrirPlayl
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(if (aba == 0) "Cifras Católicas" else "Playlists", style = MaterialTheme.typography.headlineSmall, fontSize = 26.sp)
+                        Text(when (aba) { 0 -> "Cifras Católicas"; 1 -> "Playlists"; else -> "Liturgia" }, style = MaterialTheme.typography.headlineSmall, fontSize = 26.sp)
                         if (aba == 0) Image(painterResource(R.drawable.ic_cruz), null, Modifier.height(28.dp))
                     }
                 },
@@ -124,6 +124,7 @@ fun TelaInicio(biblioteca: Biblioteca, abrirMusica: (String) -> Unit, abrirPlayl
                 )
                 NavigationBarItem(aba == 0, { aba = 0 }, { Icon(painterResource(R.drawable.ic_nota), null) }, label = { Text("Músicas") }, colors = cores)
                 NavigationBarItem(aba == 1, { aba = 1 }, { Icon(painterResource(R.drawable.ic_playlist), null) }, label = { Text("Playlists") }, colors = cores)
+                NavigationBarItem(aba == 2, { aba = 2 }, { Icon(painterResource(R.drawable.ic_liturgia), null) }, label = { Text("Liturgia") }, colors = cores)
             }
         },
         floatingActionButton = {
@@ -136,6 +137,7 @@ fun TelaInicio(biblioteca: Biblioteca, abrirMusica: (String) -> Unit, abrirPlayl
         Column(Modifier.padding(borda).fillMaxSize()) {
             Avisos(andamento, biblioteca::dispensarAviso)
             when {
+                aba == 2 -> CalendarioDaLiturgia(biblioteca.calendario, abrirMissa)
                 aba == 1 -> ListaPlaylists(pessoal, musicas.map { it.id }.toSet(), abrirPlaylist)
                 pessoal.pasta == null -> Vazio(
                     R.drawable.ic_nota, "Escolha sua pasta", "Cole o link da pasta do Google Drive onde estão as músicas. É uma vez só, e as letras são lidas direto de lá.", Modifier.weight(1f),

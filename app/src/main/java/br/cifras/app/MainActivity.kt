@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import br.cifras.app.dados.Biblioteca
 import br.cifras.app.ui.TelaConectar
 import br.cifras.app.ui.TelaInicio
+import br.cifras.app.ui.TelaMissa
 import br.cifras.app.ui.TelaMusica
 import br.cifras.app.ui.TelaPlaylist
 import br.cifras.app.ui.Tema
@@ -41,7 +42,7 @@ class MainActivity : ComponentActivity() {
 private const val INICIO = "inicio"
 private const val CONECTAR = "conectar"
 
-/** Pilha de telas: "inicio", "conectar", "playlist:<id>", "musica:<id>" ou "musica:<id>:<playlist>". */
+/** Pilha de telas: "inicio", "conectar", "playlist:<id>", "missa:<data>", "musica:<id>" ou "musica:<id>:<playlist>". */
 @Composable
 fun Navegacao(biblioteca: Biblioteca) {
     var pilha by rememberSaveable { mutableStateOf(listOf(INICIO)) }
@@ -65,10 +66,11 @@ fun Navegacao(biblioteca: Biblioteca) {
         when (partes[0]) {
             CONECTAR -> TelaConectar(biblioteca, voltar)
             "playlist" -> TelaPlaylist(biblioteca, partes[1], voltar) { abrir("musica:$it:${partes[1]}") }
+            "missa" -> TelaMissa(biblioteca, java.time.LocalDate.parse(partes[1]), voltar) { abrir("musica:$it") }
             "musica" -> key(partes[1]) {
                 TelaMusica(biblioteca, partes[1], partes.getOrNull(2), voltar) { outra -> pilha = pilha.dropLast(1) + "musica:$outra:${partes[2]}" }
             }
-            else -> TelaInicio(biblioteca, { abrir("musica:$it") }, { abrir("playlist:$it") }, { abrir(CONECTAR) })
+            else -> TelaInicio(biblioteca, { abrir("musica:$it") }, { abrir("playlist:$it") }, { abrir(CONECTAR) }) { abrir("missa:$it") }
         }
     }
 }

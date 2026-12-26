@@ -38,7 +38,8 @@ sealed interface Andamento {
  * de nomes (para a tela inicial abrir na hora) e o que é do usuário, como playlists e tons escolhidos.
  * [pastaInicial] é a pasta usada enquanto a pessoa não escolher outra.
  */
-class Biblioteca(private val contexto: Context, private val drive: Drive = Drive(), pastaInicial: String? = null) {
+class Biblioteca(private val contexto: Context, private val drive: Drive = Drive(), pastaInicial: String? = null, val leituras: LeiturasOnline = LeiturasOnline()) {
+    val calendario = CalendarioLiturgico(contexto)
     private val arqLista = File(contexto.filesDir, "lista.json")
     private val arqPessoal = File(contexto.filesDir, "pessoal.json")
     private val json = Json { ignoreUnknownKeys = true }

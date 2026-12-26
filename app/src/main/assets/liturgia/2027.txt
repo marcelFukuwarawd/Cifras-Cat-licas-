@@ -1,0 +1,365 @@
+01-01|Santa Maria, Mãe de Deus|S|B|N|B|1|MARIA|
+01-02|São Basílio Magno e São Gregório Nazianzeno, bispos e doutores da Igreja|M|B|N|B|1||
+01-03|Epifania do Senhor|S|B|N|B|1|EPIFANIA|
+01-04|Segunda-feira depois da Epifania do Senhor|-|B|N|B|1||
+01-05|Terça-feira depois da Epifania do Senhor|-|B|N|B|1||
+01-06|Quarta-feira depois da Epifania do Senhor|-|B|N|B|1||
+01-07|Quinta-feira depois da Epifania do Senhor|-|B|N|B|1||São Raimundo de Penyafort, presbítero
+01-08|Sexta-feira depois da Epifania do Senhor|-|B|N|B|1||
+01-09|Sábado depois da Epifania do Senhor|-|B|N|B|1||
+01-10|Batismo do Senhor|F|B|N|B|1||
+01-11|Segunda-feira da 1ª semana do Tempo Comum|-|V|C|B|1||
+01-12|Terça-feira da 1ª semana do Tempo Comum|-|V|C|B|1||
+01-13|Quarta-feira da 1ª semana do Tempo Comum|-|V|C|B|1||Santo Hilário, bispo e doutor da Igreja
+01-14|Quinta-feira da 1ª semana do Tempo Comum|-|V|C|B|1||
+01-15|Sexta-feira da 1ª semana do Tempo Comum|-|V|C|B|1||
+01-16|Sábado da 1ª semana do Tempo Comum|-|V|C|B|1||
+01-17|2º Domingo do Tempo Comum|D|V|C|B|1||
+01-18|Segunda-feira da 2ª semana do Tempo Comum|-|V|C|B|1||
+01-19|Terça-feira da 2ª semana do Tempo Comum|-|V|C|B|1||
+01-20|Quarta-feira da 2ª semana do Tempo Comum|-|V|C|B|1||São Fabiano, pap e mártir;São Sebastião, mártir
+01-21|Santa Inês de Roma, virgem e mártir|M|E|C|B|1||
+01-22|Sexta-feira da 2ª semana do Tempo Comum|-|V|C|B|1||São Vicente de Saragoça, diácono
+01-23|Sábado da 2ª semana do Tempo Comum|-|V|C|B|1||
+01-24|3º Domingo do Tempo Comum ou Domingo da Palavra de Deus|D|V|C|B|1||
+01-25|Conversão de São Paulo, Apóstolo|F|B|C|B|1||
+01-26|Santos Timóteo e Tito, bispos|M|B|C|B|1||
+01-27|Quarta-feira da 3ª semana do Tempo Comum|-|V|C|B|1||Santa Angela Merici, virgem
+01-28|São Tomás de Aquino, presbítero e doutor da Igreja|M|B|C|B|1||
+01-29|Sexta-feira da 3ª semana do Tempo Comum|-|V|C|B|1||
+01-30|Sábado da 3ª semana do Tempo Comum|-|V|C|B|1||
+01-31|4º Domingo do Tempo Comum|D|V|C|B|1||
+02-01|Segunda-feira da 4ª semana do Tempo Comum|-|V|C|B|1||
+02-02|Apresentação do Senhor|F|B|C|B|1|APRESENTACAO|
+02-03|Quarta-feira da 4ª semana do Tempo Comum|-|V|C|B|1||São Brás, bispo e mártir;Santo Oscar de Hamburgo, bispo
+02-04|Quinta-feira da 4ª semana do Tempo Comum|-|V|C|B|1||
+02-05|Santa Águeda da Sicília, virgem e mártir|M|E|C|B|1||
+02-06|Santos Paulo Miki e Companheiros, mártires|M|E|C|B|1||
+02-07|5º Domingo do Tempo Comum|D|V|C|B|1||
+02-08|Segunda-feira da 5ª semana do Tempo Comum|-|V|C|B|1||São Jerônimo Emiliani;Santa Josefina Bakhita, virgem
+02-09|Terça-feira da 5ª semana do Tempo Comum|-|V|C|B|1||
+02-10|Quarta-feira de Cinzas|-|R|Q|B|1|CINZAS|
+02-11|Quinta-feira depois da Quarta-feira de Cinzas|-|R|Q|B|1||Nossa Senhora de Lourdes
+02-12|Sexta-feira depois da Quarta-feira de Cinzas|-|R|Q|B|1||
+02-13|Sábado depois da Quarta-feira de Cinzas|-|R|Q|B|1||
+02-14|1º Domingo da Quaresma|D|R|Q|B|1||
+02-15|Segunda-feira da 1ª semana da Quaresma|-|R|Q|B|1||
+02-16|Terça-feira da 1ª semana da Quaresma|-|R|Q|B|1||
+02-17|Quarta-feira da 1ª semana da Quaresma|-|R|Q|B|1||Santos Sete Fundadores da Ordem dos Servitas
+02-18|Quinta-feira da 1ª semana da Quaresma|-|R|Q|B|1||
+02-19|Sexta-feira da 1ª semana da Quaresma|-|R|Q|B|1||
+02-20|Sábado da 1ª semana da Quaresma|-|R|Q|B|1||
+02-21|2º Domingo da Quaresma|D|R|Q|B|1||
+02-22|Cátedra de São Pedro, Apóstolo|F|B|Q|B|1||
+02-23|Terça-feira da 2ª semana da Quaresma|-|R|Q|B|1||
+02-24|Quarta-feira da 2ª semana da Quaresma|-|R|Q|B|1||
+02-25|Quinta-feira da 2ª semana da Quaresma|-|R|Q|B|1||
+02-26|Sexta-feira da 2ª semana da Quaresma|-|R|Q|B|1||
+02-27|Sábado da 2ª semana da Quaresma|-|R|Q|B|1||São Gregório de Narek, abade e doutor da Igreja
+02-28|3º Domingo da Quaresma|D|R|Q|B|1||
+03-01|Segunda-feira da 3ª semana da Quaresma|-|R|Q|B|1||
+03-02|Terça-feira da 3ª semana da Quaresma|-|R|Q|B|1||
+03-03|Quarta-feira da 3ª semana da Quaresma|-|R|Q|B|1||
+03-04|Quinta-feira da 3ª semana da Quaresma|-|R|Q|B|1||São Casimiro
+03-05|Sexta-feira da 3ª semana da Quaresma|-|R|Q|B|1||
+03-06|Sábado da 3ª semana da Quaresma|-|R|Q|B|1||
+03-07|4º Domingo da Quaresma|D|O|Q|B|1||
+03-08|Segunda-feira da 4ª semana da Quaresma|-|R|Q|B|1||São João de Deus, religioso
+03-09|Terça-feira da 4ª semana da Quaresma|-|R|Q|B|1||Santa Francisca Romana, religiosa
+03-10|Quarta-feira da 4ª semana da Quaresma|-|R|Q|B|1||
+03-11|Quinta-feira da 4ª semana da Quaresma|-|R|Q|B|1||
+03-12|Sexta-feira da 4ª semana da Quaresma|-|R|Q|B|1||
+03-13|Sábado da 4ª semana da Quaresma|-|R|Q|B|1||
+03-14|5º Domingo da Quaresma|D|R|Q|B|1||
+03-15|Segunda-feira da 5ª semana da Quaresma|-|R|Q|B|1||
+03-16|Terça-feira da 5ª semana da Quaresma|-|R|Q|B|1||
+03-17|Quarta-feira da 5ª semana da Quaresma|-|R|Q|B|1||São Patrício, bispo
+03-18|Quinta-feira da 5ª semana da Quaresma|-|R|Q|B|1||São Cirilo de Jerusalém, bispo e doutor da Igreja
+03-19|São José, esposo de Maria|S|B|Q|B|1|SAO_JOSE|
+03-20|Sábado da 5ª semana da Quaresma|-|R|Q|B|1||
+03-21|Domingo de Ramos|D|E|Q|B|1|RAMOS|
+03-22|Segunda-feira da Semana Santa|-|R|Q|B|1||
+03-23|Terça-feira da Semana Santa|-|R|Q|B|1||
+03-24|Quarta-feira da Semana Santa|-|R|Q|B|1||
+03-25|Quinta-feira Santa: Ceia do Senhor|-|B|T|B|1|CEIA|
+03-26|Sexta-feira Santa: Paixão do Senhor|-|E|T|B|1|PAIXAO|
+03-27|Sábado Santo: Vigília Pascal|-|B|T|B|1|VIGILIA|
+03-28|Domingo da Páscoa|S|B|P|B|1||
+03-29|Segunda-feira da Oitava da Páscoa|S|B|P|B|1||
+03-30|Terça-feira da Oitava da Páscoa|S|B|P|B|1||
+03-31|Quarta-feira da Oitava da Páscoa|S|B|P|B|1||
+04-01|Quinta-feira da Oitava da Páscoa|S|B|P|B|1||
+04-02|Sexta-feira da Oitava da Páscoa|S|B|P|B|1||
+04-03|Sábado da Oitava da Páscoa|S|B|P|B|1||
+04-04|2º Domingo do Tempo Pascal ou Domingo da Misericórdia|D|B|P|B|1||
+04-05|Anunciação do Senhor|S|B|P|B|1|MARIA|
+04-06|Terça-feira da 2ª semana do Tempo Pascal|-|B|P|B|1||
+04-07|São João Batista de La Salle, presbítero|M|B|P|B|1||
+04-08|Quinta-feira da 2ª semana do Tempo Pascal|-|B|P|B|1||
+04-09|Sexta-feira da 2ª semana do Tempo Pascal|-|B|P|B|1||
+04-10|Sábado da 2ª semana do Tempo Pascal|-|B|P|B|1||
+04-11|3º Domingo do Tempo Pascal|D|B|P|B|1||
+04-12|Segunda-feira da 3ª semana do Tempo Pascal|-|B|P|B|1||
+04-13|Terça-feira da 3ª semana do Tempo Pascal|-|B|P|B|1||São Martinho I, papa e mártir
+04-14|Quarta-feira da 3ª semana do Tempo Pascal|-|B|P|B|1||
+04-15|Quinta-feira da 3ª semana do Tempo Pascal|-|B|P|B|1||
+04-16|Sexta-feira da 3ª semana do Tempo Pascal|-|B|P|B|1||
+04-17|Sábado da 3ª semana do Tempo Pascal|-|B|P|B|1||
+04-18|4º Domingo do Tempo Pascal|D|B|P|B|1||
+04-19|Segunda-feira da 4ª semana do Tempo Pascal|-|B|P|B|1||
+04-20|Terça-feira da 4ª semana do Tempo Pascal|-|B|P|B|1||
+04-21|Quarta-feira da 4ª semana do Tempo Pascal|-|B|P|B|1||Santo Anselmo de Cantuária, bispo e doutor da Igreja
+04-22|Quinta-feira da 4ª semana do Tempo Pascal|-|B|P|B|1||
+04-23|Sexta-feira da 4ª semana do Tempo Pascal|-|B|P|B|1||São Jorge, mártir;Santo Adalberto de Praga, bispo e mártir
+04-24|Sábado da 4ª semana do Tempo Pascal|-|B|P|B|1||São Fiel de Sigmaringa, presbítero e mártir
+04-25|5º Domingo do Tempo Pascal|D|B|P|B|1||
+04-26|Segunda-feira da 5ª semana do Tempo Pascal|-|B|P|B|1||
+04-27|Terça-feira da 5ª semana do Tempo Pascal|-|B|P|B|1||
+04-28|Quarta-feira da 5ª semana do Tempo Pascal|-|B|P|B|1||São Pedro Chanel, presbítero e mártir;São Luís Maria Grignion de Montfort, presbítero
+04-29|Santa Catarina de Siena, virgem e doutor da Igreja|M|B|P|B|1||
+04-30|Sexta-feira da 5ª semana do Tempo Pascal|-|B|P|B|1||São Pio V, papa
+05-01|Sábado da 5ª semana do Tempo Pascal|-|B|P|B|1||São José Operário
+05-02|6º Domingo do Tempo Pascal|D|B|P|B|1||
+05-03|São Filipe e Tiago, apóstolos|F|E|P|B|1||
+05-04|Terça-feira da 6ª semana do Tempo Pascal|-|B|P|B|1||
+05-05|Quarta-feira da 6ª semana do Tempo Pascal|-|B|P|B|1||
+05-06|Quinta-feira da 6ª semana do Tempo Pascal|-|B|P|B|1||
+05-07|Sexta-feira da 6ª semana do Tempo Pascal|-|B|P|B|1||
+05-08|Sábado da 6ª semana do Tempo Pascal|-|B|P|B|1||
+05-09|Ascensão do Senhor|S|B|P|B|1||
+05-10|Segunda-feira da 7ª semana do Tempo Pascal|-|B|P|B|1||São João De Ávila, presbítero e doutor da Igreja
+05-11|Terça-feira da 7ª semana do Tempo Pascal|-|B|P|B|1||
+05-12|Quarta-feira da 7ª semana do Tempo Pascal|-|B|P|B|1||Santos Nereu e Aquileu, mártires;São Pancrácio, mártir
+05-13|Quinta-feira da 7ª semana do Tempo Pascal|-|B|P|B|1||Nossa Senhora de Fatima
+05-14|São Matias, apóstolo|F|E|P|B|1||
+05-15|Sábado da 7ª semana do Tempo Pascal|-|B|P|B|1||
+05-16|Pentecostes|S|E|P|B|1|PENTECOSTES|
+05-17|Bem-aventurada Virgem Maria, Mãe da Igreja|M|B|C|B|1|MARIA|
+05-18|Terça-feira da 7ª semana do Tempo Comum|-|V|C|B|1||São João I, papa e mártir
+05-19|Quarta-feira da 7ª semana do Tempo Comum|-|V|C|B|1||
+05-20|Quinta-feira da 7ª semana do Tempo Comum|-|V|C|B|1||São Bernardino de Sena, presbítero
+05-21|Sexta-feira da 7ª semana do Tempo Comum|-|V|C|B|1||Santos Cristóvão de Magalhães, presbítero, e Companheiros, mártires
+05-22|Sábado da 7ª semana do Tempo Comum|-|V|C|B|1||Santa Rita de Cássia, religiosa
+05-23|Santíssima Trindade|S|B|C|B|1||
+05-24|Segunda-feira da 8ª semana do Tempo Comum|-|V|C|B|1||
+05-25|Terça-feira da 8ª semana do Tempo Comum|-|V|C|B|1||São Beda Venerável, presbítero e doutor da Igreja;São Gregório VII, papa;Santa Maria Madalena de Pazzi, virgem
+05-26|São Filipe Néri, presbítero|M|B|C|B|1||
+05-27|Corpus Christi|S|B|C|B|1|CORPUS|
+05-28|Sexta-feira da 8ª semana do Tempo Comum|-|V|C|B|1||
+05-29|Sábado da 8ª semana do Tempo Comum|-|V|C|B|1||São Paulo VI, papa
+05-30|9º Domingo do Tempo Comum|D|V|C|B|1||
+05-31|Visitação de Nossa Senhora|F|B|C|B|1|MARIA|
+06-01|São Justino, mártir|M|E|C|B|1||
+06-02|Quarta-feira da 9ª semana do Tempo Comum|-|V|C|B|1||Santos Marcelino e Pedro, mártires
+06-03|Santos Carlos Lwanga e companheiros, mártires|M|E|C|B|1||
+06-04|Sagrado Coração de Jesus|S|B|C|B|1||
+06-05|Imaculado Coração de Maria|M|B|C|B|1|MARIA|
+06-06|10º Domingo do Tempo Comum|D|V|C|B|1||
+06-07|Segunda-feira da 10ª semana do Tempo Comum|-|V|C|B|1||
+06-08|Terça-feira da 10ª semana do Tempo Comum|-|V|C|B|1||Santo Efrém, diácono e doutor da Igreja
+06-09|São José de Anchieta, presbítero|M|B|C|B|1||
+06-10|Quinta-feira da 10ª semana do Tempo Comum|-|V|C|B|1||
+06-11|São Barnabé, apóstolo|M|E|C|B|1||
+06-12|Sábado da 10ª semana do Tempo Comum|-|V|C|B|1||
+06-13|11º Domingo do Tempo Comum|D|V|C|B|1||
+06-14|Segunda-feira da 11ª semana do Tempo Comum|-|V|C|B|1||
+06-15|Terça-feira da 11ª semana do Tempo Comum|-|V|C|B|1||
+06-16|Quarta-feira da 11ª semana do Tempo Comum|-|V|C|B|1||
+06-17|Quinta-feira da 11ª semana do Tempo Comum|-|V|C|B|1||
+06-18|Sexta-feira da 11ª semana do Tempo Comum|-|V|C|B|1||
+06-19|Sábado da 11ª semana do Tempo Comum|-|V|C|B|1||São Romualdo, abade
+06-20|12º Domingo do Tempo Comum|D|V|C|B|1||
+06-21|São Luís Gonzaga, religioso|M|B|C|B|1||
+06-22|Terça-feira da 12ª semana do Tempo Comum|-|V|C|B|1||São Paulino de Nola, bispo;Santos João Fisher, bispo e Tomás More, mártires
+06-23|Quarta-feira da 12ª semana do Tempo Comum|-|V|C|B|1||
+06-24|Nascimento de João Batista|S|B|C|B|1||
+06-25|Sexta-feira da 12ª semana do Tempo Comum|-|V|C|B|1||
+06-26|Sábado da 12ª semana do Tempo Comum|-|V|C|B|1||
+06-27|13º Domingo do Tempo Comum|D|V|C|B|1||
+06-28|Santo Irineu de Lyon, bispo, doutor da Igreja e mártir|M|E|C|B|1||
+06-29|Terça-feira da 13ª semana do Tempo Comum|-|V|C|B|1||
+06-30|Quarta-feira da 13ª semana do Tempo Comum|-|V|C|B|1||Primeiros mártires da Igreja de Roma
+07-01|Quinta-feira da 13ª semana do Tempo Comum|-|V|C|B|1||
+07-02|Sexta-feira da 13ª semana do Tempo Comum|-|V|C|B|1||
+07-03|São Tomé, apóstolo|F|E|C|B|1||
+07-04|São Pedro e São Paulo, Apóstolos|S|E|C|B|1||
+07-05|Segunda-feira da 14ª semana do Tempo Comum|-|V|C|B|1||Santo Antônio Maria Zacarias, presbítero
+07-06|Terça-feira da 14ª semana do Tempo Comum|-|V|C|B|1||Santa Maria Goretti, virgem e mártir
+07-07|Quarta-feira da 14ª semana do Tempo Comum|-|V|C|B|1||
+07-08|Quinta-feira da 14ª semana do Tempo Comum|-|V|C|B|1||Santos Agostinho Zhao Rong, presbítero, e Companheiros, mártires
+07-09|Santa Paulina do Coração Agonizante de Jesus, virgem|M|B|C|B|1||
+07-10|Sábado da 14ª semana do Tempo Comum|-|V|C|B|1||
+07-11|15º Domingo do Tempo Comum|D|V|C|B|1||
+07-12|Segunda-feira da 15ª semana do Tempo Comum|-|V|C|B|1||
+07-13|Terça-feira da 15ª semana do Tempo Comum|-|V|C|B|1||Santo Henrique
+07-14|Quarta-feira da 15ª semana do Tempo Comum|-|V|C|B|1||São Camilo de Lellis, presbítero
+07-15|São Boaventura, bispo e doutor da Igreja|M|B|C|B|1||
+07-16|Nossa Senhora do Monte Carmelo|F|B|C|B|1|MARIA|
+07-17|Bem-aventurado Inácio de Azevedo, presbítero, e companheiros, mártires|M|E|C|B|1||
+07-18|16º Domingo do Tempo Comum|D|V|C|B|1||
+07-19|Segunda-feira da 16ª semana do Tempo Comum|-|V|C|B|1||
+07-20|Terça-feira da 16ª semana do Tempo Comum|-|V|C|B|1||Santo Apolinário, bispo e mártir
+07-21|Quarta-feira da 16ª semana do Tempo Comum|-|V|C|B|1||São Lourenço de Brindes, presbítero e doutor da Igreja
+07-22|Santa Maria Madalena|F|B|C|B|1||
+07-23|Sexta-feira da 16ª semana do Tempo Comum|-|V|C|B|1||Santa Brígida, religiosa
+07-24|Sábado da 16ª semana do Tempo Comum|-|V|C|B|1||São Charbel Makhluf, presbítero
+07-25|17º Domingo do Tempo Comum|D|V|C|B|1||
+07-26|Santos Joaquim e Ana, pais da Virgem Santa Maria|M|B|C|B|1||
+07-27|Terça-feira da 17ª semana do Tempo Comum|-|V|C|B|1||
+07-28|Quarta-feira da 17ª semana do Tempo Comum|-|V|C|B|1||
+07-29|Santa Marta, Maria e Lázaro|M|B|C|B|1||
+07-30|Sexta-feira da 17ª semana do Tempo Comum|-|V|C|B|1||São Pedro Crisólogo, bispo
+07-31|Santo Inácio de Loiola, presbítero|M|B|C|B|1||
+08-01|18º Domingo do Tempo Comum|D|V|C|B|1||
+08-02|Segunda-feira da 18ª semana do Tempo Comum|-|V|C|B|1||Santo Eusébio de Vercelli, bispo;São Pedro Juliano Eymard, presbítero
+08-03|Terça-feira da 18ª semana do Tempo Comum|-|V|C|B|1||
+08-04|São João Maria Vianney, presbítero|M|B|C|B|1||
+08-05|Quinta-feira da 18ª semana do Tempo Comum|-|V|C|B|1||Dedicação da Basílica de Santa Maria Maior
+08-06|Transfiguração do Senhor|F|B|C|B|1||
+08-07|Sábado da 18ª semana do Tempo Comum|-|V|C|B|1||São Sisto II, papa, e seus companheiros, mártires;São Caetano, presbítero
+08-08|19º Domingo do Tempo Comum|D|V|C|B|1||
+08-09|Segunda-feira da 19ª semana do Tempo Comum|-|V|C|B|1||Santa Teresa Benedita da Cruz, virgem e mártir
+08-10|São Lourenço de Roma, diácono e mártir|F|E|C|B|1||
+08-11|Santa Clara de Assis, virgem|M|B|C|B|1||
+08-12|Quinta-feira da 19ª semana do Tempo Comum|-|V|C|B|1||Santa Joana Francisca de Chantal, religiosa;Santos Ponciano, papa, e Hipólito, presbítero, mártires
+08-13|Santa Dulce Lopes Pontes, virgem|M|B|C|B|1||
+08-14|São Maximiliano Maria Kolbe, presbítero e mártir|M|E|C|B|1||
+08-15|Assunção da Bem-aventurada Virgem Maria|S|B|C|B|1|MARIA|
+08-16|Segunda-feira da 20ª semana do Tempo Comum|-|V|C|B|1||Santo Estêvão da Hungria
+08-17|Terça-feira da 20ª semana do Tempo Comum|-|V|C|B|1||
+08-18|Quarta-feira da 20ª semana do Tempo Comum|-|V|C|B|1||
+08-19|Quinta-feira da 20ª semana do Tempo Comum|-|V|C|B|1||São João Eudes, presbítero
+08-20|São Bernardo, abade e doutor da Igreja|M|B|C|B|1||
+08-21|São Pio X, papa|M|B|C|B|1||
+08-22|21º Domingo do Tempo Comum|D|V|C|B|1||
+08-23|Santa Rosa de Lima, virgem|F|B|C|B|1||
+08-24|São Bartolomeu, apóstolo|F|E|C|B|1||
+08-25|Quarta-feira da 21ª semana do Tempo Comum|-|V|C|B|1||São Luis de França;São José de Calasanz, presbítero
+08-26|Quinta-feira da 21ª semana do Tempo Comum|-|V|C|B|1||
+08-27|Santa Mônica de Hipona|M|B|C|B|1||
+08-28|Santo Agostinho, bispo e doutor da Igreja|M|B|C|B|1||
+08-29|22º Domingo do Tempo Comum|D|V|C|B|1||
+08-30|Segunda-feira da 22ª semana do Tempo Comum|-|V|C|B|1||
+08-31|Terça-feira da 22ª semana do Tempo Comum|-|V|C|B|1||
+09-01|Quarta-feira da 22ª semana do Tempo Comum|-|V|C|B|1||
+09-02|Quinta-feira da 22ª semana do Tempo Comum|-|V|C|B|1||
+09-03|São Gregório Magno, papa e doutor da Igreja|M|B|C|B|1||
+09-04|Sábado da 22ª semana do Tempo Comum|-|V|C|B|1||
+09-05|23º Domingo do Tempo Comum|D|V|C|B|1||
+09-06|Segunda-feira da 23ª semana do Tempo Comum|-|V|C|B|1||
+09-07|Terça-feira da 23ª semana do Tempo Comum|-|V|C|B|1||
+09-08|Natividade da Virgem Santa Maria|F|B|C|B|1|MARIA|
+09-09|Quinta-feira da 23ª semana do Tempo Comum|-|V|C|B|1||São Pedro Claver, presbítero
+09-10|Sexta-feira da 23ª semana do Tempo Comum|-|V|C|B|1||
+09-11|Sábado da 23ª semana do Tempo Comum|-|V|C|B|1||
+09-12|24º Domingo do Tempo Comum|D|V|C|B|1||
+09-13|São João Crisóstomo, bispo e doutor da Igreja|M|B|C|B|1||
+09-14|Exaltação da Santa Cruz|F|E|C|B|1||
+09-15|Nossa Senhora das Dores|M|B|C|B|1|MARIA|
+09-16|Santos Cornélio, papa, e Cipriano, bispo, mártires|M|E|C|B|1||
+09-17|Sexta-feira da 24ª semana do Tempo Comum|-|V|C|B|1||Santa Hildegarda de Bingen, virgem e doutora da Igreja;São Roberto Belarmino, bispo e doutor da Igreja
+09-18|Sábado da 24ª semana do Tempo Comum|-|V|C|B|1||
+09-19|25º Domingo do Tempo Comum|D|V|C|B|1||
+09-20|Santos André Kim Taegon, presbítero, Paulo Chang Hasang e Companheiros, mártires|M|E|C|B|1||
+09-21|São Mateus, apóstolo e evangelista|F|E|C|B|1||
+09-22|Quarta-feira da 25ª semana do Tempo Comum|-|V|C|B|1||
+09-23|São Pio de Pietrelcina, presbítero|M|B|C|B|1||
+09-24|Sexta-feira da 25ª semana do Tempo Comum|-|V|C|B|1||
+09-25|Sábado da 25ª semana do Tempo Comum|-|V|C|B|1||
+09-26|26º Domingo do Tempo Comum|D|V|C|B|1||
+09-27|São Vicente de Paulo, presbítero|M|B|C|B|1||
+09-28|Terça-feira da 26ª semana do Tempo Comum|-|V|C|B|1||São Venceslau, mártir;Santos Lourenço Ruiz e Companheiros, mártires
+09-29|Santos Miguel, Gabriel e Rafael, arcanjos|F|B|C|B|1||
+09-30|São Jerônimo, presbítero e doutor da Igreja|M|B|C|B|1||
+10-01|Santa Teresinha do Menino Jesus, virgem e doutora da Igreja|M|B|C|B|1||
+10-02|Santos Anjos da Guarda|M|B|C|B|1||
+10-03|27º Domingo do Tempo Comum|D|V|C|B|1||
+10-04|São Francisco de Assis, religioso|M|B|C|B|1||
+10-05|São Benedito, o Negro, religioso|M|B|C|B|1||
+10-06|Quarta-feira da 27ª semana do Tempo Comum|-|V|C|B|1||Santa Faustina Kowalska, virgem;São Bruno, presbítero
+10-07|Nossa Senhora do Rosário|M|B|C|B|1|MARIA|
+10-08|Sexta-feira da 27ª semana do Tempo Comum|-|V|C|B|1||
+10-09|Sábado da 27ª semana do Tempo Comum|-|V|C|B|1||São Dionísio, bispo, e companheiros, mártires;São João Leonardi, presbítero;São John Henry Newman, presbítero e doutor da Igreja
+10-10|28º Domingo do Tempo Comum|D|V|C|B|1||
+10-11|Segunda-feira da 28ª semana do Tempo Comum|-|V|C|B|1||Papa São João XXIII
+10-12|Nossa Senhora da Conceição Aparecida, Padroeira do Brasil|S|B|C|B|1|MARIA|
+10-13|Quarta-feira da 28ª semana do Tempo Comum|-|V|C|B|1||
+10-14|Quinta-feira da 28ª semana do Tempo Comum|-|V|C|B|1||São Calisto I, papa e mártir
+10-15|Santa Teresa de Jesus, virgem e doutora da Igreja|M|B|C|B|1||
+10-16|Sábado da 28ª semana do Tempo Comum|-|V|C|B|1||Santa Edviges, religiosa;Santa Margarida Maria Alacoque, virgem
+10-17|29º Domingo do Tempo Comum|D|V|C|B|1||
+10-18|São Lucas, evangelista|F|E|C|B|1||
+10-19|Terça-feira da 29ª semana do Tempo Comum|-|V|C|B|1||Santos João de Brébeuf e Isaac Jogues, presbíteros e companheiros, mártires;São Paulo da Cruz, presbítero;São Pedro de Alcântara, presbítero
+10-20|Quarta-feira da 29ª semana do Tempo Comum|-|V|C|B|1||
+10-21|Quinta-feira da 29ª semana do Tempo Comum|-|V|C|B|1||
+10-22|Sexta-feira da 29ª semana do Tempo Comum|-|V|C|B|1||Papa São João Paulo II
+10-23|Sábado da 29ª semana do Tempo Comum|-|V|C|B|1||São João de Capistrano, presbítero
+10-24|30º Domingo do Tempo Comum|D|V|C|B|1||
+10-25|Santo Antônio de Sant’Ana Galvão, presbítero|M|B|C|B|1||
+10-26|Terça-feira da 30ª semana do Tempo Comum|-|V|C|B|1||
+10-27|Quarta-feira da 30ª semana do Tempo Comum|-|V|C|B|1||
+10-28|Santos Simão e São Judas Tadeu, apóstolos|F|E|C|B|1||
+10-29|Sexta-feira da 30ª semana do Tempo Comum|-|V|C|B|1||
+10-30|Sábado da 30ª semana do Tempo Comum|-|V|C|B|1||
+10-31|31º Domingo do Tempo Comum|D|V|C|B|1||
+11-01|Segunda-feira da 31ª semana do Tempo Comum|-|V|C|B|1||
+11-02|Comemoração de Todos os Fiéis Defuntos|S|R|C|B|1|FINADOS|
+11-03|Quarta-feira da 31ª semana do Tempo Comum|-|V|C|B|1||São Martinho de Porres, religioso
+11-04|São Carlos Borromeu, bispo|M|B|C|B|1||
+11-05|Sexta-feira da 31ª semana do Tempo Comum|-|V|C|B|1||
+11-06|Sábado da 31ª semana do Tempo Comum|-|V|C|B|1||
+11-07|Todos os Santos|S|B|C|B|1||
+11-08|Segunda-feira da 32ª semana do Tempo Comum|-|V|C|B|1||
+11-09|Dedicação da Basílica de Latrão|F|B|C|B|1||
+11-10|São Leão Magno, papa e doutor da Igreja|M|B|C|B|1||
+11-11|São Martinho de Tours, bispo|M|B|C|B|1||
+11-12|São Josafa Kuncewicz, bispo|M|E|C|B|1||
+11-13|Sábado da 32ª semana do Tempo Comum|-|V|C|B|1||
+11-14|33º Domingo do Tempo Comum|D|V|C|B|1||
+11-15|Segunda-feira da 33ª semana do Tempo Comum|-|V|C|B|1||Santo Alberto Magno, bispo e doutor da Igreja
+11-16|Terça-feira da 33ª semana do Tempo Comum|-|V|C|B|1||Santa Margarida da Escócia;Santa Gertrudes, virgem
+11-17|Santa Isabel da Hungria, religiosa|M|B|C|B|1||
+11-18|Quinta-feira da 33ª semana do Tempo Comum|-|V|C|B|1||Dedicação das Basílicas dos Santos Pedro e Paulo, Apóstolos
+11-19|Santos Roque González, Afonso Rodríguez e João de Castillo, presbíteros e mártires|M|E|C|B|1||
+11-20|Sábado da 33ª semana do Tempo Comum|-|V|C|B|1||
+11-21|Cristo Rei do Universo|S|B|C|B|1|CRISTO_REI|
+11-22|Santa Cecília, virgem e mártir|M|E|C|B|1||
+11-23|Terça-feira da 34ª semana do Tempo Comum|-|V|C|B|1||São Clemente I, papa e mártir;São Columbano, abade
+11-24|Santo André Dũng-Lạc e Companheiros, mártires|M|E|C|B|1||
+11-25|Quinta-feira da 34ª semana do Tempo Comum|-|V|C|B|1||Santa Catarina de Alexandria, virgem e mártir
+11-26|Sexta-feira da 34ª semana do Tempo Comum|-|V|C|B|1||
+11-27|Sábado da 34ª semana do Tempo Comum|-|V|C|B|1||
+11-28|1º Domingo do Advento|D|R|A|C|2||
+11-29|Segunda-feira da 1ª semana do Advento|-|R|A|C|2||
+11-30|Santo André, apóstolo|F|E|A|C|2||
+12-01|Quarta-feira da 1ª semana do Advento|-|R|A|C|2||
+12-02|Quinta-feira da 1ª semana do Advento|-|R|A|C|2||
+12-03|São Francisco Xavier, presbítero|M|B|A|C|2||
+12-04|Sábado da 1ª semana do Advento|-|R|A|C|2||São João Damasceno, presbítero e doutor da Igreja
+12-05|2º Domingo do Advento|D|R|A|C|2||
+12-06|Segunda-feira da 2ª semana do Advento|-|R|A|C|2||São Nicolau, bispo
+12-07|Santo Ambrósio de Milão, bispo e doutor da Igreja|M|B|A|C|2||
+12-08|Imaculada Conceição|S|B|A|C|2|MARIA|
+12-09|Quinta-feira da 2ª semana do Advento|-|R|A|C|2||São João Diogo Cuauhtlatoatzin
+12-10|Sexta-feira da 2ª semana do Advento|-|R|A|C|2||Nossa Senhora de Loreto
+12-11|Sábado da 2ª semana do Advento|-|R|A|C|2||São Dâmaso I, papa
+12-12|3º Domingo do Advento|D|O|A|C|2||
+12-13|Santa Luzia, virgem e mártir|M|E|A|C|2||
+12-14|São João da Cruz, presbítero e doutor da Igreja|M|B|A|C|2||
+12-15|Quarta-feira da 3ª semana do Advento|-|R|A|C|2||
+12-16|Quinta-feira da 3ª semana do Advento|-|R|A|C|2||
+12-17|17 de Dezembro|-|R|A|C|2||
+12-18|18 de Dezembro|-|R|A|C|2||
+12-19|4º Domingo do Advento|D|R|A|C|2||
+12-20|20 de Dezembro|-|R|A|C|2||
+12-21|21 de Dezembro|-|R|A|C|2||São Pedro Canísio, presbítero e doutor da Igreja
+12-22|22 de Dezembro|-|R|A|C|2||
+12-23|23 de Dezembro|-|R|A|C|2||São João de Kenty, presbítero
+12-24|24 de dezembro: Missa da Noite de Natal|S|B|N|C|2|NATAL|
+12-25|Natal do Senhor|S|B|N|C|2||
+12-26|Sagrada Família|F|B|N|C|2||
+12-27|São João, apóstolo e evangelista|F|B|N|C|2||
+12-28|Santos Inocentes, mártires|F|E|N|C|2||
+12-29|5º dia da Oitava de Natal|-|B|N|C|2||São Tomás de Cantuária, bispo
+12-30|6º dia da Oitava de Natal|-|B|N|C|2||
+12-31|7º dia da Oitava de Natal|-|B|N|C|2||São Silvestre I, papa

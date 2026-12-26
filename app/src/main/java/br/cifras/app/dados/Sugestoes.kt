@@ -38,11 +38,15 @@ private val SUGESTOES: Map<String, Set<Classe>> = buildMap<String, MutableSet<Cl
         ouro incenso e mirras
         perdao senhor
         peregrinos da esperanca
+        preparai o caminho
+        que germine o salvador
         que santidade de vida
         senhor quem entrara
         senhor vem salvar
+        tu es o rei dos reis
         vem vem louvar
         vigia esperando a aurora
+        vinde alegres cantemos
     """)
     em(Classe.PERDAO, """
         confissoes
@@ -64,6 +68,7 @@ private val SUGESTOES: Map<String, Set<Classe>> = buildMap<String, MutableSet<Cl
     em(Classe.ACLAMACAO, """
         aleluia alguem do povo exclama
         cantai cristaos afinal
+        como o sol nasce da aurora
         como sao belos os pes do mensageiro
         envia tua palavra
         espirito de deus
@@ -74,6 +79,7 @@ private val SUGESTOES: Map<String, Set<Classe>> = buildMap<String, MutableSet<Cl
     em(Classe.OFERTORIO, """
         a ti meu deus
         bendito seja deus pai
+        e dom de amor
         em procissao
         estar em tuas maos
         este pranto em minhas maos
@@ -110,6 +116,7 @@ private val SUGESTOES: Map<String, Set<Classe>> = buildMap<String, MutableSet<Cl
         eu e minha casa serviremos ao senhor
         fica senhor comigo
         forca e vitoria
+        isaias
         majestosa eucaristia
         maria de deus nossa senhora da paz
         oracao de sao francisco
@@ -152,6 +159,7 @@ private val SUGESTOES: Map<String, Set<Classe>> = buildMap<String, MutableSet<Cl
         tao sublime sacramento
         te louvarei
         te louvo em verdade
+        tudo e do pai
         vim para adorar
     """)
     em(Classe.NOSSA_SENHORA, """
@@ -185,14 +193,19 @@ private val SUGESTOES: Map<String, Set<Classe>> = buildMap<String, MutableSet<Cl
     """)
     em(Classe.FINAL, """
         a escolhida
+        a viagem
+        bate o sino
         colo de mae
         como o sol nasce da aurora
         ida
         imaculada maria do povo
         maria de nazare
+        noite feliz
         o povo de deus
         pelas estradas da vida
         segura na mao de deus
+        senhor vem salvar
+        simplesmente amar
         sobe a jerusalem
         vitoria tu reinaras
         vou evangelizar

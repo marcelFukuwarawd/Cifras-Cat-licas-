@@ -56,3 +56,7 @@ depois de preenchidas uma vez em "Pasta das músicas". Quem adiciona esse endere
 
 Depois de mudar `nucleo/`, rode `./gradlew :web:publicar` para atualizar `docs/nucleo`. `docs/modelo-pt.tar.gz` é o modelo baixado por `baixar-modelo.sh`.
 As telas ficam em `docs/app.js`, a folha A4 em `docs/folha.js` e o acesso ao Drive em `docs/dados.js`.
+
+## Liturgia
+
+O calendário (`app/src/main/assets/liturgia`, 2026 a 2035) foi gerado com o [romcal](https://github.com/romcal/romcal) (licença MIT), calendário do Brasil: só datas, nomes, cores e ciclos. As leituras não ficam no aplicativo; são lidas na hora do serviço comunitário [Liturgia Diária](https://github.com/Dancrf/liturgia-diaria). As sugestões de músicas seguem as regras de `dados/CantosDoDia.kt`.
