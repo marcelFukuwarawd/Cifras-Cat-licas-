@@ -38,7 +38,7 @@ Testes: `./gradlew :nucleo:test :app:testDebugUnitTest`
 
 ## Organização
 
-- `nucleo/`: Kotlin puro. Leitura dos formatos, acordes, transposição e o seguidor da letra.
+- `nucleo/`: Kotlin puro. Leitura dos formatos, acordes, transposição, desenho e som dos acordes no violão e o seguidor da letra.
 - `app/`: telas em Jetpack Compose, acesso ao Drive e reconhecimento de voz ([Vosk](https://alphacephei.com/vosk/), Apache 2.0).
 - Fonte Lora, licença OFL (`licencas/`).
 

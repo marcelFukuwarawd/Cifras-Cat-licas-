@@ -1,6 +1,7 @@
 package br.cifras.app
 
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTouchInput
 import br.cifras.app.dados.Classe
@@ -56,9 +57,10 @@ class TelasTest {
 
     private fun foto(nome: String) {
         val pasta = System.getenv("FOTOS") ?: return
-        val v = (tela.onRoot().fetchSemanticsNode().root as ViewRootForTest).view
-        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
-        tela.runOnIdle { v.draw(android.graphics.Canvas(b)) }
+        // O pop-up é outra janela: entra por cima, no lugar em que está
+        val vistas = tela.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().map { it to (it.root as ViewRootForTest).view }
+        val b = Bitmap.createBitmap(vistas[0].second.width, vistas[0].second.height, Bitmap.Config.ARGB_8888)
+        tela.runOnIdle { vistas.forEach { (n, v) -> v.draw(android.graphics.Canvas(b).apply { if (v !== vistas[0].second) translate(n.positionOnScreen.x, n.positionOnScreen.y) }) } }
         File(pasta, "$nome.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
@@ -144,6 +146,36 @@ class TelasTest {
             tela.onNodeWithText("Missa de Natal").performClick(); tela.waitForIdle()
             assertEquals(listOf("a"), b.pessoal.value.playlists.first { it.nome == "Missa de Natal" }.musicas)
         }
+    }
+
+    @Test fun desenhoDoAcorde() {
+        val c = LeitorCifra.ler("G          D\nLuz da estrela, vem guiar\nIntro: C  Am\n")
+        var tocada = -1
+        tela.setContent { Tema { androidx.compose.material3.Surface { FolhaCifra(c, 0, 20f, -1) { tocada = it } } } }
+        tela.waitForIdle()
+        fun naTela(t: String) = tela.onAllNodesWithText(t).fetchSemanticsNodes().isNotEmpty()
+        // Fora dos acordes o toque continua sendo da linha
+        tela.onNodeWithContentDescription("Luz da estrela, vem guiar").performTouchInput { click(androidx.compose.ui.geometry.Offset(right - 4f, bottom - 4f)) }; tela.waitForIdle()
+        assertEquals(0, tocada); assertTrue(!naTela("Com cordas soltas")); tocada = -1
+        tela.onNodeWithContentDescription("Luz da estrela, vem guiar").performTouchInput { click(androidx.compose.ui.geometry.Offset(26f, 22f)) }; tela.waitForIdle()
+        assertEquals(-1, tocada)
+        tela.onNodeWithText("Com cordas soltas").assertIsDisplayed()
+        tela.onNodeWithContentDescription("6ª corda casa 3, 5ª corda casa 2, 4ª corda solta, 3ª corda solta, 2ª corda solta, 1ª corda casa 3").assertIsDisplayed()
+        foto("10-popup")
+        tela.onNodeWithContentDescription("Tocar o acorde").performClick(); tela.waitForIdle()
+        tela.onNodeWithContentDescription("Próxima posição").performClick(); tela.waitForIdle()
+        tela.onNodeWithText("Pestana na 3ª casa").assertIsDisplayed()
+        tela.onNodeWithContentDescription("Posição anterior").performClick(); tela.waitForIdle()
+        tela.onNodeWithText("Com cordas soltas").assertIsDisplayed()
+    }
+
+    @Test fun fotosDosAcordes() {
+        if (System.getenv("FOTOS") == null) return
+        val nomes = listOf("G", "F", "Bm", "D7M", "D/F#", "F#m7/11")
+        tela.setContent { Tema { androidx.compose.foundation.layout.FlowRow { nomes.forEach { br.cifras.app.ui.CartaoAcorde(it) } } } }
+        tela.waitForIdle(); foto("9-acordes")
+        for (i in nomes.indices) tela.onAllNodes(androidx.compose.ui.test.hasContentDescription("Próxima posição"))[i].performClick()
+        tela.waitForIdle(); foto("9-acordes2")
     }
 
     @Test fun seguindoOCanto() {

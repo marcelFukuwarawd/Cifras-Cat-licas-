@@ -81,8 +81,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -112,6 +115,7 @@ import br.cifras.nucleo.Linha
 import br.cifras.nucleo.Seguidor
 import br.cifras.nucleo.TipoLinha
 import br.cifras.nucleo.Tom
+import br.cifras.nucleo.Violao
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 
@@ -304,6 +308,8 @@ fun FolhaCifra(cifra: Cifra, semitons: Int, tamanho: Float, atual: Int, topo: @C
     val acorde = remember(tamanho, cores) { TextStyle(fontSize = (tamanho * 0.88f).sp, color = cores.primary, fontWeight = FontWeight.Bold) }
     val bemol = cifra.tomOriginal?.transpor(semitons)?.usaBemol ?: (semitons < 0)
     val transpor: (String) -> String = { Acordes.transpor(it, semitons, bemol) }
+    var acordeAberto by remember { mutableStateOf<Pair<String, Rect>?>(null) }
+    val abrirAcorde: (String, Rect) -> Unit = { a, onde -> if (Violao.formas(a).isNotEmpty()) acordeAberto = a to onde }
 
     LaunchedEffect(atual) {
         if (atual < 0) return@LaunchedEffect
@@ -331,19 +337,20 @@ fun FolhaCifra(cifra: Cifra, semitons: Int, tamanho: Float, atual: Int, topo: @C
                         TipoLinha.SECAO -> Text(l.texto, Modifier.padding(top = 4.dp, bottom = 2.dp), style = MaterialTheme.typography.titleMedium.copy(fontFamily = Lora, fontWeight = FontWeight.SemiBold, fontSize = (tamanho * 0.95f).sp), color = cores.onSurfaceVariant)
                         TipoLinha.NOTA -> Text(l.texto, style = MaterialTheme.typography.bodyMedium, color = cores.onSurfaceVariant)
                         TipoLinha.TABLATURA -> Text(l.texto, Modifier.horizontalScroll(rememberScrollState()), fontFamily = FontFamily.Monospace, fontSize = (tamanho * 0.75f).sp, softWrap = false)
-                        TipoLinha.LETRA -> LinhaCifrada(l, semitons, transpor, medidor, letra, acorde, largura)
+                        TipoLinha.LETRA -> LinhaCifrada(l, semitons, transpor, medidor, letra, acorde, largura, aoTocarAcorde = abrirAcorde)
                         // Só acordes: vira uma linha sem letra, e o que não é acorde fica como texto comum
-                        TipoLinha.ACORDES -> SoAcordes(l, transpor, letra, acorde)
+                        TipoLinha.ACORDES -> SoAcordes(l, transpor, letra, acorde, abrirAcorde)
                     }
                 }
             }
         }
+        acordeAberto?.let { (a, onde) -> PopupAcorde(a, onde) { acordeAberto = null } }
     }
 }
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun SoAcordes(l: Linha, transpor: (String) -> String, letra: TextStyle, acorde: TextStyle) {
+private fun SoAcordes(l: Linha, transpor: (String) -> String, letra: TextStyle, acorde: TextStyle, abrir: (String, Rect) -> Unit) {
     val fichas = remember(l) {
         val saida = mutableListOf<Pair<String, Boolean>>()
         var pos = 0
@@ -356,7 +363,11 @@ private fun SoAcordes(l: Linha, transpor: (String) -> String, letra: TextStyle, 
         saida
     }
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        fichas.forEach { (t, ehAcorde) -> Text(if (ehAcorde) transpor(t) else t, style = if (ehAcorde) acorde else letra) }
+        fichas.forEach { (t, ehAcorde) ->
+            if (!ehAcorde) return@forEach Text(t, style = letra)
+            var onde by remember { mutableStateOf(Rect.Zero) }
+            Text(transpor(t), Modifier.onGloballyPositioned { onde = it.boundsInWindow() }.clickable(remember { MutableInteractionSource() }, null) { abrir(transpor(t), onde) }, style = acorde)
+        }
     }
 }
 
