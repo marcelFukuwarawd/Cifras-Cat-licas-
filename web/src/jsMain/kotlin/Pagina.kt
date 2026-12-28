@@ -45,6 +45,21 @@ private fun palavrasDaLinha(l: Linha) = l.palavras().map { p -> p.map { objeto("
 @JsExport fun ehDaBiblioteca(nome: String): Boolean = entraNaBiblioteca(nome)
 @JsExport fun larguraArial(texto: String, corpo: Double): Double = texto.sumOf { Medidas.largura(it, corpo, false, Medidas.Fonte.ARIAL) }
 
+/** Um jeito de fazer o acorde no violão, da corda grave à aguda; ver [Forma]. */
+@JsExport
+class DesenhoDoAcorde internal constructor(private val forma: Forma) {
+    val casas: Array<Int> = forma.casas.toTypedArray()
+    val dedos: Array<Int> = forma.dedos.toTypedArray()
+    /** Primeira e última corda da pestana, ou nada. */
+    val pestana: Array<Int>? = forma.pestana?.let { arrayOf(it.first, it.last) }
+    val inicio: Int = forma.inicio
+    val casa: Int = forma.casa
+    val temSolta: Boolean = forma.temSolta
+    fun som(taxa: Int): ShortArray = Violao.som(forma, taxa)
+}
+@JsExport fun formasDoAcorde(acorde: String): Array<DesenhoDoAcorde> = Violao.formas(acorde).map(::DesenhoDoAcorde).toTypedArray()
+@JsExport fun nomeDoAcorde(acorde: String): String = Acordes.limpar(acorde)
+
 /** Acompanha o canto: diz a linha a destacar a partir do que foi ouvido. */
 @JsExport
 class SeguidorDaLetra(c: CifraLida) {

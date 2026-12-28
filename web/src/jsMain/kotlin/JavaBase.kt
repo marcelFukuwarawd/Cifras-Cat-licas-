@@ -2,11 +2,14 @@
 package br.cifras.nucleo
 
 import java.nio.charset.Charset
+import kotlin.math.pow
 
 internal object Math {
     fun floorMod(a: Int, b: Int) = a.mod(b)
     fun abs(x: Double) = kotlin.math.abs(x)
     fun abs(x: Int) = kotlin.math.abs(x)
+    fun abs(x: Float) = kotlin.math.abs(x)
+    fun pow(x: Double, y: Double) = x.pow(y)
     fun floor(x: Double) = kotlin.math.floor(x)
     fun round(x: Double): Long = kotlin.math.floor(x + 0.5).toLong()
 }

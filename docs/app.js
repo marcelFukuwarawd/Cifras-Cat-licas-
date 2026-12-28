@@ -4,6 +4,7 @@ import { escrita, FIM, hoje, INICIO, lerAno, lerLeituras, noCalendario, somarDia
 import { enderecoYouTube, enderecoYouTubeMusic, SeguidorDaLetra, todasAsClasses, tomTransposto, transpor } from './nucleo/CifrasCatolicas-web.mjs';
 import { fichas, folhaDe, gravarPdf, nomeDoArquivo, paraImprimir } from './folha.js';
 import { ErroVoz, ouvirCanto } from './voz.js';
+import { abrirAcorde } from './acorde.js';
 
 const bib = criarBiblioteca();
 const CLASSES = todasAsClasses();
@@ -31,7 +32,7 @@ const ICONES = {
   direita: 'M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z', esquerda: 'M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.41z',
   opcoes: 'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
   lupa: 'M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
-  fechar: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z', visto: 'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+  tocar: 'M8 5v14l11-7z', fechar: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z', visto: 'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
   desfazer: 'M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z',
   nota: 'M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z',
   playlist: 'M15 6H3v2h12V6zM15 10H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z',
@@ -480,6 +481,12 @@ const regua = document.createElement('canvas').getContext('2d');
 const FAMILIA = getComputedStyle(document.documentElement).getPropertyValue('--fonte');
 const medir = (t, fonte) => { regua.font = fonte; return regua.measureText(t).width; };
 
+/** O acorde tocado, com uma folga em volta para o dedo. */
+function acordeEm(e) {
+  const longe = a => { const r = a.getBoundingClientRect(), dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right), dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom); return Math.max(dx, dy) <= 8 ? Math.abs((r.left + r.right) / 2 - e.clientX) : Infinity; };
+  return [...e.currentTarget.querySelectorAll('.ac')].map(a => [longe(a), a]).filter(([d]) => d < Infinity).sort((a, b) => a[0] - b[0])[0]?.[1];
+}
+
 /**
  * Cada acorde começa exatamente sobre a letra marcada no arquivo. A letra corre na largura natural; só abre espaço
  * quando dois acordes se encostariam. A quebra é sempre entre palavras e leva junto os acordes delas.
@@ -553,7 +560,7 @@ function telaMusica(id, playlistId) {
       const dentro = l.tipo === 'LETRA' ? linhaCifrada(l, mudar, tam, max)
         : l.tipo === 'ACORDES' ? h('div.so-acordes', {}, fichas(l).map(f => h('span.' + (f.acorde ? 'ac' : 'le'), {}, f.acorde ? mudar(f.t) : f.t)))
           : h('div.' + l.tipo.toLowerCase(), {}, l.texto);
-      return h('div.linha-cifra' + (i === atual && ouvindo ? '.atual' : ''), { onclick: () => { if (ouvindo) { seguidor.irPara(i); destacar(i); } } }, dentro);
+      return h('div.linha-cifra' + (i === atual && ouvindo ? '.atual' : ''), { onclick: e => { const a = acordeEm(e); if (a) return abrirAcorde({ h, botaoIcone, sobrepor }, a.textContent, a.getBoundingClientRect(), ouvindo); if (ouvindo) { seguidor.irPara(i); destacar(i); } } }, dentro);
     });
     area.replaceChildren(topoDaFolha ??= youtube(c), ...linhas);
     if (primeira > 0) area.scrollTop = linhas[primeira].offsetTop + folga;
