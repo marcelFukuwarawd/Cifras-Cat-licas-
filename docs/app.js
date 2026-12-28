@@ -41,7 +41,6 @@ const ICONES = {
   youtubeMusic: 'M12,2.5a9.5,9.5 0,1 0,0 19a9.5,9.5 0,1 0,0 -19zM12,6.3a5.7,5.7 0,1 1,0 11.4a5.7,5.7 0,1 1,0 -11.4zM12,7.6a4.4,4.4 0,1 0,0 8.8a4.4,4.4 0,1 0,0 -8.8zM10.5,9.5v5l4,-2.5z',
   baixo: 'M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z', cima: 'M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z',
   liturgia: '<path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M6,5.5h12c1.1,0 2,0.9 2,2V18.5c0,1.1 -0.9,2 -2,2H6c-1.1,0 -2,-0.9 -2,-2V7.5C4,6.4 4.9,5.5 6,5.5zM8.2,3.3v3.7M15.8,3.3v3.7M12,10v7.5M9.3,12.5h5.4"/>',
-  documento: 'M6.5 2C5.1 2 4 3.1 4 4.5v15C4 20.9 5.1 22 6.5 22h11c1.4 0 2.5-1.1 2.5-2.5V8l-6-6zM13.5 3.8L18.2 8.500h-3.7c-.6 0-1-.4-1-1zM7.5 11h9v1.7h-9zM7.5 14.2h9v1.7h-9zM7.5 17.4h9v1.7h-9z',
 };
 const svg = (caixa, w, alt, dentro) => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="0 0 ${caixa}" width="${w}" height="${alt}" fill="currentColor" aria-hidden="true">${dentro}</svg>`; return t.content.firstChild; };
 const PDF = '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.8" d="M14.2 3H6.4C5.6 3 5 3.6 5 4.4v15.2C5 20.4 5.6 21 6.4 21h11.2c.8 0 1.4-.6 1.4-1.4V7.8z"/><path d="M11.7 10.2c.9 0 .6 2.3 0 3.8c-.7 1.8-2 3.5-2.9 3.4c-.9-.3 1-2.2 3.1-2.700c1.700-.4 3.800-.3 3.700 .5c-.2 .7-2.400-.2-3.500-1.500c-.9-1.100-1.200-3.500-.4-3.500z"/></g><path d="M13.8 2.6v5.6h5.6z"/>';
@@ -51,7 +50,6 @@ const cruz = () => svg('40 44', 25, 28, '<path fill="#D9A566" d="M18.3 17V9.300L
 /** "Entrada, Comunhão", sempre na mesma ordem. */
 const rotulos = classes => CLASSES.filter(c => classes.includes(c.id)).map(c => c.rotulo).join(', ');
 const contar = (n, um, varios) => n === 1 ? `1 ${um}` : `${n} ${varios}`;
-const data = t => new Date(t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
 const normalizar = s => ((s + 5) % 12 + 12) % 12 - 5; // deslocamento mais curto: -5 a +6 semitons
 const botaoIcone = (nome, rotulo, onclick, props = {}) => h('button.icone', { 'aria-label': rotulo, title: rotulo, onclick, ...props }, ic(nome));
 const girando = (tam = 40) => h('span.girando', { style: { width: `${tam}px`, height: `${tam}px` } });
@@ -63,8 +61,8 @@ function vazio(icone, titulo, texto, acao) { return h('div.vazio', {}, ic(icone,
 
 function itemMusica(m, detalhe, aoTocar, fim, classes, aoSegurar) {
   return h('div.item', {}, h('button.corpo', { onclick: aoTocar, ...(aoSegurar && segurar(aoSegurar)) },
-    m.formato === 'PDF' ? h('span.selo', {}, h('i', {}, ic('pdf')), h('b', {}, 'PDF')) : h('span.selo', {}, h('i', {}, ic('nota')), h('em', {}, ic('documento', 11))),
-    h('span.nomes', {}, h('strong', {}, m.titulo), h('small', {}, detalhe), classes && h('small.classes', {}, classes))), fim && h('span.fim', {}, fim));
+    h('span.selo', {}, ic('nota')),
+    h('span.nomes', {}, h('strong', {}, m.titulo), detalhe && h('small', {}, detalhe), classes && h('small.classes', {}, classes))), fim && h('span.fim', {}, fim));
 }
 
 /** Segurar o dedo (ou o botão direito do mouse). O toque que vem depois não conta. */
@@ -221,7 +219,7 @@ function telaInicio() {
     contador.textContent = contar(achadas.length, 'música', 'músicas');
     lista.replaceChildren(...(!achadas.length && bib.musicas.length
       ? [vazio('filtro', 'Nada encontrado', classe && !bib.musicas.some(daClasse) ? `Nenhuma música classificada como ${CLASSES.find(c => c.id === classe).rotulo} ainda. Segure o dedo em uma música da lista para classificar.` : 'Tente outra palavra ou limpe os filtros.', h('button.texto', { onclick: () => { const c = busca_.querySelector('input'); c.value = ''; busca_.querySelector('button').hidden = true; busca = ''; letra = classe = null; filtroGuardado = { ...FILTRO }; mostrar(true); } }, 'Limpar tudo'))]
-      : achadas.map(m => itemMusica(m, m.modificado > 0 ? `${ROTULO[m.formato]} • editada em ${data(m.modificado)}` : ROTULO[m.formato], () => empilhar(() => telaMusica(m.id, null)), ic('direita'), rotulos(bib.classesDe(m)), () => folhaClasses(m)))));
+      : achadas.map(m => itemMusica(m, '', () => empilhar(() => telaMusica(m.id, null)), ic('direita'), rotulos(bib.classesDe(m)), () => folhaClasses(m)))));
     if (doComeco) rolagem.scrollTop = 0;
   }
 
@@ -457,7 +455,7 @@ function telaPlaylist(id) {
     el.querySelector('.flutuante')?.remove();
     const botao = () => el.append(h('button.flutuante.baixo', { onclick: () => modo(!escolhendo) }, ic(escolhendo ? 'visto' : 'mais'), escolhendo ? 'Concluir' : 'Adicionar músicas'));
     if (escolhendo) {
-      lista.replaceChildren(...filtrar(bib.musicas, FILTRO, busca).map(m => { const tem = p.musicas.includes(m.id); return itemMusica(m, ROTULO[m.formato], () => alternar(m.id), h('span.quadro' + (tem ? '.sim' : ''), { onclick: () => alternar(m.id) }, tem && ic('visto', 18))); }));
+      lista.replaceChildren(...filtrar(bib.musicas, FILTRO, busca).map(m => { const tem = p.musicas.includes(m.id); return itemMusica(m, '', () => alternar(m.id), h('span.quadro' + (tem ? '.sim' : ''), { onclick: () => alternar(m.id) }, tem && ic('visto', 18))); }));
       corpo.replaceChildren(rolagem); botao();
       return;
     }

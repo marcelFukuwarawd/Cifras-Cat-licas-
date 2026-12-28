@@ -1774,7 +1774,7 @@ function semCabecalho($this, linhas, titulo) {
       var tmp;
       if (k.length >= 3) {
         var tmp_0;
-        if (k === nome || (contains(nome, k) && imul(k.length, 2) >= nome.length)) {
+        if (k === nome || quaseIgual(k, nome) || (contains(nome, k) && imul(k.length, 2) >= nome.length)) {
           tmp_0 = true;
         } else {
           var tmp_1;
@@ -4007,48 +4007,12 @@ function semelhanca($this, a, b) {
     return 1.0;
   if (a.length < 4 || b.length < 4)
     return 0.0;
-  var tmp = levenshtein($this, a, b);
+  var tmp = levenshtein(a, b);
   var tmp0 = a.length;
   // Inline function 'kotlin.comparisons.maxOf' call
   var b_0 = b.length;
   var r = 1 - tmp / Math.max(tmp0, b_0);
   return r >= 0.65 ? r * 0.8 : 0.0;
-}
-function levenshtein($this, a, b) {
-  var tmp = 0;
-  var tmp_0 = b.length + 1 | 0;
-  var tmp_1 = new Int32Array(tmp_0);
-  while (tmp < tmp_0) {
-    var tmp_2 = tmp;
-    tmp_1[tmp_2] = tmp_2;
-    tmp = tmp + 1 | 0;
-  }
-  var ant = tmp_1;
-  var inductionVariable = 1;
-  var last = a.length;
-  if (inductionVariable <= last)
-    do {
-      var i = inductionVariable;
-      inductionVariable = inductionVariable + 1 | 0;
-      var cur = new Int32Array(b.length + 1 | 0);
-      cur[0] = i;
-      var inductionVariable_0 = 1;
-      var last_0 = b.length;
-      if (inductionVariable_0 <= last_0)
-        do {
-          var j = inductionVariable_0;
-          inductionVariable_0 = inductionVariable_0 + 1 | 0;
-          var tmp0 = ant[j] + 1 | 0;
-          var tmp1 = cur[j - 1 | 0] + 1 | 0;
-          // Inline function 'kotlin.comparisons.minOf' call
-          var c = ant[j - 1 | 0] + (charSequenceGet(a, i - 1 | 0) === charSequenceGet(b, j - 1 | 0) ? 0 : 1) | 0;
-          cur[j] = Math.min(tmp0, tmp1, c);
-        }
-         while (!(j === last_0));
-      ant = cur;
-    }
-     while (!(i === last));
-  return ant[b.length];
 }
 function Companion_0() {
   this.gj_1 = 8;
@@ -4325,6 +4289,60 @@ function limpo(_this__u8e3s4) {
 function inteiro(_this__u8e3s4, texto) {
   _init_properties_Texto_kt__ev6xkg();
   return !(_this__u8e3s4.p7(texto) == null);
+}
+function levenshtein(a, b) {
+  _init_properties_Texto_kt__ev6xkg();
+  var tmp = 0;
+  var tmp_0 = b.length + 1 | 0;
+  var tmp_1 = new Int32Array(tmp_0);
+  while (tmp < tmp_0) {
+    var tmp_2 = tmp;
+    tmp_1[tmp_2] = tmp_2;
+    tmp = tmp + 1 | 0;
+  }
+  var ant = tmp_1;
+  var inductionVariable = 1;
+  var last = a.length;
+  if (inductionVariable <= last)
+    do {
+      var i = inductionVariable;
+      inductionVariable = inductionVariable + 1 | 0;
+      var cur = new Int32Array(b.length + 1 | 0);
+      cur[0] = i;
+      var inductionVariable_0 = 1;
+      var last_0 = b.length;
+      if (inductionVariable_0 <= last_0)
+        do {
+          var j = inductionVariable_0;
+          inductionVariable_0 = inductionVariable_0 + 1 | 0;
+          var tmp0 = ant[j] + 1 | 0;
+          var tmp1 = cur[j - 1 | 0] + 1 | 0;
+          // Inline function 'kotlin.comparisons.minOf' call
+          var c = ant[j - 1 | 0] + (charSequenceGet(a, i - 1 | 0) === charSequenceGet(b, j - 1 | 0) ? 0 : 1) | 0;
+          cur[j] = Math.min(tmp0, tmp1, c);
+        }
+         while (!(j === last_0));
+      ant = cur;
+    }
+     while (!(i === last));
+  return ant[b.length];
+}
+function quaseIgual(a, b) {
+  _init_properties_Texto_kt__ev6xkg();
+  var tmp;
+  var tmp0 = a.length;
+  // Inline function 'kotlin.comparisons.minOf' call
+  var b_0 = b.length;
+  if (Math.min(tmp0, b_0) >= 10) {
+    var tmp_0 = levenshtein(a, b);
+    var tmp2 = a.length;
+    // Inline function 'kotlin.comparisons.maxOf' call
+    var b_1 = b.length;
+    tmp = tmp_0 <= (Math.max(tmp2, b_1) / 10 | 0);
+  } else {
+    tmp = false;
+  }
+  return tmp;
 }
 function palavrasDe$lambda(it) {
   _init_properties_Texto_kt__ev6xkg();
@@ -4786,9 +4804,32 @@ function nomeSimples(titulo) {
 }
 function classesSugeridas(titulo) {
   _init_properties_Sugestoes_kt__icozme();
-  // Inline function 'kotlin.collections.orEmpty' call
-  var tmp0_elvis_lhs = get_SUGESTOES().n1(nomeSimples(titulo));
-  return tmp0_elvis_lhs == null ? emptySet() : tmp0_elvis_lhs;
+  var nome = nomeSimples(titulo);
+  var tmp0_elvis_lhs = get_SUGESTOES().n1(nome);
+  var tmp;
+  if (tmp0_elvis_lhs == null) {
+    var tmp0 = get_SUGESTOES().o1();
+    var tmp$ret$1;
+    $l$block: {
+      // Inline function 'kotlin.collections.firstOrNull' call
+      var _iterator__ex2g4s = tmp0.j();
+      while (_iterator__ex2g4s.k()) {
+        var element = _iterator__ex2g4s.l();
+        if (quaseIgual(element.k1(), nome)) {
+          tmp$ret$1 = element;
+          break $l$block;
+        }
+      }
+      tmp$ret$1 = null;
+    }
+    var tmp1_safe_receiver = tmp$ret$1;
+    // Inline function 'kotlin.collections.orEmpty' call
+    var tmp0_elvis_lhs_0 = tmp1_safe_receiver == null ? null : tmp1_safe_receiver.l1();
+    tmp = tmp0_elvis_lhs_0 == null ? emptySet() : tmp0_elvis_lhs_0;
+  } else {
+    tmp = tmp0_elvis_lhs;
+  }
+  return tmp;
 }
 function SUGESTOES$_anonymous_$em_fkwk9($this_buildMap, classe, titulos) {
   // Inline function 'kotlin.text.trim' call
@@ -4831,7 +4872,7 @@ function _init_properties_Sugestoes_kt__icozme() {
     SUGESTOES$_anonymous_$em_fkwk9(this_0, Classe_PERDAO_getInstance(), '\n        confissoes\n        conheco um coracao\n        em teu altar\n        kyrie eleison\n        lava me\n        perdao senhor\n        perdoa me\n        senhor que vieste salvar\n    ');
     SUGESTOES$_anonymous_$em_fkwk9(this_0, Classe_GLORIA_getInstance(), '\n        eu creio em deus\n        eu navegarei\n        gloria a deus nas alturas\n        gloria a deus nos altos ceus\n        vinde cristaos\n    ');
     SUGESTOES$_anonymous_$em_fkwk9(this_0, Classe_ACLAMACAO_getInstance(), '\n        aleluia alguem do povo exclama\n        cantai cristaos afinal\n        como o sol nasce da aurora\n        como sao belos os pes do mensageiro\n        envia tua palavra\n        espirito de deus\n        louvor e gloria a ti senhor\n        palavra de salvacao\n        salve o cristo obediente\n    ');
-    SUGESTOES$_anonymous_$em_fkwk9(this_0, Classe_OFERTORIO_getInstance(), '\n        a ti meu deus\n        bendito seja deus pai\n        e dom de amor\n        em procissao\n        estar em tuas maos\n        este pranto em minhas maos\n        meu coracao e para ti senhor\n        nasceu em belem a casa do pao\n        oferta de amor\n        os graos que formam a espiga\n        pao e vinho apresentamos\n        quero transformar numa cancao\n        se bendito senhor\n        teu sou\n        uma cancao para amar\n    ');
+    SUGESTOES$_anonymous_$em_fkwk9(this_0, Classe_OFERTORIO_getInstance(), '\n        a ti meu deus\n        bendito seja deus pai\n        e dom de amor\n        em procissao\n        estar em tuas maos\n        este pranto em minhas maos\n        meu coracao e para ti senhor\n        nasceu em belem a casa do pao\n        oferta de amor\n        os graos que formam a espiga\n        pao e vinho apresentamos\n        quero transformar numa cancao\n        se bendito senhor\n        teu sou\n        um coracao para amar\n        uma cancao para amar\n    ');
     SUGESTOES$_anonymous_$em_fkwk9(this_0, Classe_SANTO_getInstance(), '\n        santo\n    ');
     SUGESTOES$_anonymous_$em_fkwk9(this_0, Classe_CORDEIRO_getInstance(), '\n        cordeiro de deus\n    ');
     SUGESTOES$_anonymous_$em_fkwk9(this_0, Classe_COMUNHAO_getInstance(), '\n        a forca da comunhao\n        a forca da eucaristia\n        alma de cristo\n        antes da morte e ressurreicao\n        cantar a beleza da vida\n        conheco um coracao\n        daqui do meu lugar\n        deus nos espera em belem\n        dialogo com deus\n        e dom de amor\n        eis o pao da vida\n        entre nos\n        estas entre nos\n        eu e minha casa serviremos ao senhor\n        fica senhor comigo\n        forca e vitoria\n        isaias\n        majestosa eucaristia\n        maria de deus nossa senhora da paz\n        oracao de sao francisco\n        oracao pela paz\n        pao da vida\n        povo de deus foi assim\n        prova de amor maior nao ha\n        sacramento da comunhao\n        se bendito senhor\n        tomai comei\n        vejam eu andei pelas vilas\n        vem eu mostrarei\n        vem o senhor com o teu povo\n        venho senhor\n        verbum panis\n        vou cantar teu amor\n    ');

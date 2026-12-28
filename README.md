@@ -54,7 +54,7 @@ pelo módulo `web/`; a voz é o mesmo modelo do Vosk, e o som não sai do aparel
 ative a "Google Drive API" e crie uma chave de API restrita a essa API e ao endereço do site (`https://<usuário>.github.io/*`).
 
 **Pasta e chave não ficam no repositório.** Elas vão no próprio endereço do aplicativo, `…/#pasta=<código>&chave=<chave>`, que se monta sozinho
-depois de preenchidas uma vez em "Pasta das músicas". Quem adiciona esse endereço à tela de início já recebe o app com a pasta.
+depois de preenchidas uma vez em "Pasta das músicas". Ao trocar de pasta, playlists, tons e classificações passam para as músicas de mesmo nome. Quem adiciona esse endereço à tela de início já recebe o app com a pasta.
 
 Depois de mudar `nucleo/`, o calendário ou as regras em `app/…/dados` (`Tipos.kt`, `Sugestoes.kt`, `CantosDoDia.kt`, `YouTube.kt`), rode `./gradlew :web:publicar` para atualizar `docs/nucleo` e `docs/liturgia`. `docs/modelo-pt.tar.gz` é o modelo baixado por `baixar-modelo.sh`.
 As telas ficam em `docs/app.js`, a folha A4 em `docs/folha.js` o acesso ao Drive em `docs/dados.js` e as leituras em `docs/liturgia.js`.

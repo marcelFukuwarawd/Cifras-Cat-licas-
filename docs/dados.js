@@ -85,6 +85,17 @@ function completar(m) {
   return { ...m, titulo, chave, busca: paraBusca(titulo), sugeridas: sugeridasPara(titulo), letra: l >= 'a' && l <= 'z' ? l.toUpperCase() : '#' };
 }
 
+/** Quantas letras é preciso trocar, tirar ou pôr para ir de um texto ao outro. */
+function distancia(a, b) {
+  let linha = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const nova = [i];
+    for (let j = 1; j <= b.length; j++) nova[j] = Math.min(linha[j] + 1, nova[j - 1] + 1, linha[j - 1] + (a[i - 1] !== b[j - 1]));
+    linha = nova;
+  }
+  return linha[b.length];
+}
+
 const guardado = (nome, padrao) => { try { return JSON.parse(localStorage.getItem(nome)) ?? padrao; } catch { return padrao; } };
 const guardar = (nome, valor) => { try { localStorage.setItem(nome, JSON.stringify(valor)); } catch { /* sem espaço ou navegação privada */ } };
 
@@ -138,10 +149,33 @@ class Biblioteca {
 
   /** Confere a pasta antes de guardá-la; lança ErroDrive se não servir. */
   async conectar(pasta, chave) {
-    this.#receber(await listar(pasta, chave));
+    const antigas = this.musicas, lista = await listar(pasta, chave);
+    const novo = pasta === this.pessoal.pasta ? {} : await this.#correspondentes(antigas, lista.map(completar), chave);
+    this.#receber(lista);
     this.andamento = { tipo: 'parado' };
-    this.mudar(() => ({ pasta, chave }));
+    const id = i => novo[i] ?? i, chaves = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [id(k), v]));
+    this.mudar(p => ({ pasta, chave, playlists: p.playlists.map(l => ({ ...l, musicas: [...new Set(l.musicas.map(id))] })), tons: chaves(p.tons), classes: chaves(p.classes) }));
     this.mostrarNoEndereco();
+  }
+
+  /**
+   * Quando as músicas foram copiadas para outra pasta, diz qual é a cópia de cada uma que está em playlist ou tem tom ou classificação:
+   * a de mesmo nome. Se há mais de uma, ou o nome foi corrigido na cópia, compara as folhas.
+   */
+  async #correspondentes(antigas, novas, chave) {
+    const { playlists, tons, classes } = this.pessoal, porId = new Map(antigas.map(m => [m.id, m])), tem = new Set(novas.map(m => m.id)), novo = {};
+    const folha = m => baixar(m, chave).then(d => montar(d, m.nome, m.titulo)).then(c => JSON.stringify(c.cifra.linhas.filter(l => l.texto.trim() || l.acordes.length))).catch(() => null);
+    for (const id of new Set([...playlists.flatMap(p => p.musicas), ...Object.keys(tons), ...Object.keys(classes)])) {
+      const m = porId.get(id);
+      if (!m || tem.has(id)) continue;
+      const mesmas = novas.filter(n => n.busca === m.busca), perto = mesmas.length ? mesmas : novas.filter(n => distancia(n.busca, m.busca) <= 4);
+      if (mesmas.length === 1) { novo[id] = mesmas[0].id; continue; }
+      if (!perto.length) continue;
+      const [original, ...copias] = await Promise.all([m, ...perto].map(folha));
+      const i = original ? copias.indexOf(original) : -1;
+      if (i >= 0) novo[id] = perto[i].id; else if (mesmas.length) novo[id] = mesmas[0].id;
+    }
+    return novo;
   }
 
   /** Relê a lista da pasta: músicas novas aparecem, as apagadas somem. */
