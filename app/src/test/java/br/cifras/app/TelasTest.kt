@@ -58,9 +58,9 @@ class TelasTest {
     private fun foto(nome: String) {
         val pasta = System.getenv("FOTOS") ?: return
         // O pop-up é outra janela: entra por cima, no lugar em que está
-        val vistas = tela.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().map { it to (it.root as ViewRootForTest).view }
-        val b = Bitmap.createBitmap(vistas[0].second.width, vistas[0].second.height, Bitmap.Config.ARGB_8888)
-        tela.runOnIdle { vistas.forEach { (n, v) -> v.draw(android.graphics.Canvas(b).apply { if (v !== vistas[0].second) translate(n.positionOnScreen.x, n.positionOnScreen.y) }) } }
+        val vistas = tela.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().map { (it.root as ViewRootForTest).view }
+        val b = Bitmap.createBitmap(vistas[0].width, vistas[0].height, Bitmap.Config.ARGB_8888)
+        tela.runOnIdle { vistas.forEach { v -> v.draw(android.graphics.Canvas(b).apply { (v.rootView.layoutParams as? android.view.WindowManager.LayoutParams)?.takeIf { v !== vistas[0] }?.let { translate(it.x.toFloat(), it.y.toFloat()) } }) } }
         File(pasta, "$nome.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
