@@ -85,6 +85,16 @@ function completar(m) {
   return { ...m, titulo, chave, busca: paraBusca(titulo), sugeridas: sugeridasPara(titulo), letra: l >= 'a' && l <= 'z' ? l.toUpperCase() : '#' };
 }
 
+/** As músicas mudaram de pasta. O código da nova vai cifrado, e a chave é o código da antiga: só quem já usa aquela pasta consegue ler. */
+const MUDANCA = 'Vukb6cZ+wxLmTfF6e+B9CsIoRX0LwOVqCsmbMEBS/xjRgV5e8FQFJr8b1SQtSVq1Umn5b/F8qvU71G3TOw==';
+async function pastaNova(antiga) {
+  try {
+    const d = Uint8Array.from(atob(MUDANCA), c => c.charCodeAt(0));
+    const k = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode(antiga)), 'AES-GCM', false, ['decrypt']);
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12) }, k, d.slice(12)));
+  } catch { return null; } // outra pasta: nada a trocar
+}
+
 /** Quantas letras é preciso trocar, tirar ou pôr para ir de um texto ao outro. */
 function distancia(a, b) {
   let linha = Array.from({ length: b.length + 1 }, (_, j) => j);
@@ -154,7 +164,8 @@ class Biblioteca {
     this.#receber(lista);
     this.andamento = { tipo: 'parado' };
     const id = i => novo[i] ?? i, chaves = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [id(k), v]));
-    this.mudar(p => ({ pasta, chave, playlists: p.playlists.map(l => ({ ...l, musicas: [...new Set(l.musicas.map(id))] })), tons: chaves(p.tons), classes: chaves(p.classes) }));
+    // Depois de uma troca, vale o que a pessoa escolher, até a pasta antiga.
+    this.mudar(p => ({ pasta, chave, trocou: true, playlists: p.playlists.map(l => ({ ...l, musicas: [...new Set(l.musicas.map(id))] })), tons: chaves(p.tons), classes: chaves(p.classes) }));
     this.mostrarNoEndereco();
   }
 
@@ -184,6 +195,8 @@ class Biblioteca {
     if (!pasta || (!chave && !this.musicas.length) || this.andamento.tipo === 'atualizando') return;
     this.#andar({ tipo: 'atualizando' });
     try {
+      const nova = this.pessoal.trocou || !chave ? null : await pastaNova(pasta);
+      if (nova && await this.conectar(nova, chave).then(() => true, () => false)) return;
       const lista = await listar(pasta, chave);
       if (pasta === this.pessoal.pasta) this.#receber(lista);
       this.#andar({ tipo: 'parado' });
