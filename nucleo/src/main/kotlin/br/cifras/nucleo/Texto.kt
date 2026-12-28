@@ -38,3 +38,18 @@ internal fun String.limpo() = if (none { invisivel(it) || espaco(it) }) this els
  * ao começo, e as alternativas precisam estar dentro de "(?:…)".)
  */
 internal fun Regex.inteiro(texto: String) = matchEntire(texto) != null
+
+/** Quantas letras é preciso trocar, tirar ou pôr para ir de um texto ao outro. */
+fun levenshtein(a: String, b: String): Int {
+    var ant = IntArray(b.length + 1) { it }
+    for (i in 1..a.length) {
+        val cur = IntArray(b.length + 1)
+        cur[0] = i
+        for (j in 1..b.length) cur[j] = minOf(ant[j] + 1, cur[j - 1] + 1, ant[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+        ant = cur
+    }
+    return ant[b.length]
+}
+
+/** Mesmo nome com um erro de digitação, como "Converção" e "Conversão": uma letra trocada a cada dez. */
+fun quaseIgual(a: String, b: String): Boolean = minOf(a.length, b.length) >= 10 && levenshtein(a, b) <= maxOf(a.length, b.length) / 10

@@ -248,6 +248,8 @@ class TelasTest {
         assertEquals(setOf(Classe.COMUNHAO), c("Oração pela Paz   ( 846 ) em D"))
         assertEquals(setOf(Classe.ADORACAO), c("Em Tua  Presença - C  (1117)"))
         assertEquals(setOf(Classe.OFERTORIO), c("V2  Este Pranto Em Minhas Mãos ( 314 )"))
+        assertEquals(setOf(Classe.ENTRADA), c("Eis o Tempo de Converção (2022)"))
+        assertEquals(setOf(Classe.OFERTORIO), c("Um Coração para Amar ( 520 )"))
         assertEquals(emptySet<Classe>(), c("Música que ninguém conhece"))
         System.getenv("NOMES")?.let { n -> File(n).readLines().forEach { println("CLASSE\t$it\t" + c(br.cifras.nucleo.tituloDoArquivo(it)).sorted().joinToString { it.rotulo }) } }
         comDrive(mutableMapOf("a" to ("Santo (2075).txt" to "C\nUm verso"), "b" to ("Beta.txt" to "C\nDois")), "PASTA") { b ->

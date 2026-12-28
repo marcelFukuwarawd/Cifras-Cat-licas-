@@ -252,11 +252,17 @@ class SeguidorTest {
     }
 
     @Test fun molduraETituloDoTopo() {
-        for (nome in listOf("Noite Feliz", "D - Noite Feliz (1562)", "Cópia de Noite Feliz")) {
+        for (nome in listOf("Noite Feliz", "D - Noite Feliz (1562)", "Cópia de Noite Feliz", "Noite Felis")) {
             val c = LeitorCifra.ler("Final      ______________\n\n   Noite Feliz                     _            ____________\n\nD       A\nDorme em pa____z", nome)
             assertEquals(listOf("Final", "Dorme em pa____z"), c.linhas.map { it.texto }.filter { it.isNotEmpty() }, nome)
             assertEquals(TipoLinha.NOTA, c.linhas.first().tipo)
         }
+    }
+
+    @Test fun tituloComErroDeDigitacao() {
+        fun topo(titulo: String, texto: String) = LeitorCifra.ler(texto, titulo).linhas.first { it.texto.isNotBlank() }.texto
+        assertEquals("Um verso", topo("Eis o Tempo de Converção (2022)", "Eis O Tempo de Conversão (2022)\n\nD\nUm verso"))
+        assertEquals("Eis o tempo de cantar", topo("Eis o Tempo de Conversão", "Eis o tempo de cantar\n\nD\nUm verso"))
     }
 
     @Test fun paragrafosVaziosNaoSoltamAcordesEspalhados() {

@@ -103,17 +103,6 @@ class Seguidor(linhas: List<Linha>) {
         return if (r >= 0.65) r * 0.8 else 0.0
     }
 
-    private fun levenshtein(a: String, b: String): Int {
-        var ant = IntArray(b.length + 1) { it }
-        for (i in 1..a.length) {
-            val cur = IntArray(b.length + 1)
-            cur[0] = i
-            for (j in 1..b.length) cur[j] = minOf(ant[j] + 1, cur[j - 1] + 1, ant[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
-            ant = cur
-        }
-        return ant[b.length]
-    }
-
     private companion object {
         const val JANELA = 8
         const val PERTO = 20

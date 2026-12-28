@@ -99,7 +99,7 @@ object LeitorCifra {
         val topo = semMoldura.indices.filter { semMoldura[it].isNotBlank() }.take(4).takeWhile { acordesDaLinha(semMoldura[it]) == null }
         val doTitulo = topo.firstOrNull { i ->
             val k = chave(semMoldura[i])
-            val igual = k.length >= 3 && (k == nome || (k in nome && k.length * 2 >= nome.length) || (k.startsWith(nome) && nome.isNotEmpty() && semMoldura[i].contains("__")))
+            val igual = k.length >= 3 && (k == nome || quaseIgual(k, nome) || (k in nome && k.length * 2 >= nome.length) || (k.startsWith(nome) && nome.isNotEmpty() && semMoldura[i].contains("__")))
             igual && !semMoldura.getOrElse(i + 1) { "" }.let(::ehLetra)
         }
         return semMoldura.filterIndexed { i, _ -> i != doTitulo }

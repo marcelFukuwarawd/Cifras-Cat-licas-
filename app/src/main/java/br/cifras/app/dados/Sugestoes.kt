@@ -1,5 +1,6 @@
 package br.cifras.app.dados
 
+import br.cifras.nucleo.quaseIgual
 import br.cifras.nucleo.semAcentos
 
 private val PREFIXO = Regex("^(copia de|v2) +|^(letra|em do|do|re|mi|fa|sol|la|si|[a-g]) +- +")
@@ -11,8 +12,11 @@ private val SIMBOLOS = Regex("[^a-z0-9]+")
 fun nomeSimples(titulo: String): String =
     titulo.semAcentos().lowercase().trim().replace('_', ' ').replace(PREFIXO, "").replace(FORA_DO_NOME, " ").trim().replace(TOM_NO_FIM, "").replace(SIMBOLOS, " ").trim()
 
-/** Classificação que já vem pronta, pelo título. Vale até o usuário mudar a da música. */
-fun classesSugeridas(titulo: String): Set<Classe> = SUGESTOES[nomeSimples(titulo)].orEmpty()
+/** Classificação que já vem pronta, pelo título, mesmo com um erro de digitação. Vale até o usuário mudar a da música. */
+fun classesSugeridas(titulo: String): Set<Classe> {
+    val nome = nomeSimples(titulo)
+    return SUGESTOES[nome] ?: SUGESTOES.entries.firstOrNull { quaseIgual(it.key, nome) }?.value.orEmpty()
+}
 
 /** As classificações de cada música: as do usuário ou, se ele não mexeu, as que já vêm prontas. */
 fun classesDe(musicas: List<Musica>, pessoais: Map<String, Set<Classe>>): Map<String, Set<Classe>> =
@@ -91,6 +95,7 @@ private val SUGESTOES: Map<String, Set<Classe>> = buildMap<String, MutableSet<Cl
         quero transformar numa cancao
         se bendito senhor
         teu sou
+        um coracao para amar
         uma cancao para amar
     """)
     em(Classe.SANTO, """
