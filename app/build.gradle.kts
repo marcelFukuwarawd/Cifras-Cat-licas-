@@ -21,8 +21,8 @@ android {
         applicationId = "br.cifras.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "2.0"
+        versionCode = 12
+        versionName = "2.1"
         buildConfigField("String", "PASTA_INICIAL", "\"$pastaInicial\"")
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") + (if (project.hasProperty("emulador")) listOf("x86_64") else emptyList()) }
     }

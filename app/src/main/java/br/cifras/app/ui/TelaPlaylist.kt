@@ -101,14 +101,14 @@ fun TelaPlaylist(biblioteca: Biblioteca, id: String, voltar: () -> Unit, abrir: 
                     items(lista, { it.id }) { m ->
                         val tem = m.id in playlist.musicas
                         val alternar = { biblioteca.mudarPlaylist(id) { it.copy(musicas = if (tem) it.musicas - m.id else it.musicas + m.id) } }
-                        ItemMusica(m, m.formato.rotulo, alternar) { Checkbox(tem, { alternar() }) }
+                        ItemMusica(m, alternar) { Checkbox(tem, { alternar() }) }
                     }
                 }
             } else if (musicas.isEmpty()) {
                 Vazio(R.drawable.ic_playlist, "Playlist vazia", "Escolha músicas da sua biblioteca.", Modifier.weight(1f)) { Button({ escolhendo = true }) { Text("Adicionar músicas") } }
             } else LazyColumn(contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp)) {
                 itemsIndexed(musicas, { _, m -> m.id }) { i, m ->
-                    ItemMusica(m, "${i + 1}ª da playlist", { abrir(m.id) }) {
+                    ItemMusica(m, { abrir(m.id) }, "${i + 1}ª da playlist") {
                         var opcoes by remember { mutableStateOf(false) }
                         Box {
                             IconButton({ opcoes = true }) { Icon(Icons.Default.MoreVert, "Opções de ${m.titulo}") }

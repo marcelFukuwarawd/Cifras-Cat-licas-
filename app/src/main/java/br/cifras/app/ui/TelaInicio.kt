@@ -219,7 +219,7 @@ private fun ListaMusicas(musicas: List<Musica>, classes: Map<String, Set<Classe>
                 }
             }
             items(lista, { it.id }) { m ->
-                ItemMusica(m, if (m.modificado > 0) "${m.formato.rotulo} • editada em ${data(m.modificado)}" else m.formato.rotulo, { abrir(m.id) }, classes[m.id].rotulos(), { classificando = m }) {
+                ItemMusica(m, { abrir(m.id) }, classes = classes[m.id].rotulos(), aoSegurar = { classificando = m }) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.primary)
                 }
             }

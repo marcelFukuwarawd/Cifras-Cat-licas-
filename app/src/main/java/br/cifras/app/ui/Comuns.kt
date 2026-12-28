@@ -51,7 +51,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
@@ -65,46 +64,33 @@ import androidx.compose.ui.unit.sp
 import br.cifras.app.R
 import br.cifras.app.dados.Biblioteca
 import br.cifras.app.dados.Classe
-import br.cifras.app.dados.Formato
 import br.cifras.app.dados.Musica
 import br.cifras.app.dados.Playlist
-import java.text.DateFormat
-import java.util.Date
 
 fun contar(n: Int, um: String, varios: String) = if (n == 1) "1 $um" else "$n $varios"
-fun data(t: Long): String = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(t))
 
-/** Círculo com o tipo do arquivo, à esquerda do título. */
+/** Círculo com a nota musical, à esquerda do título. */
 @Composable
-private fun SeloFormato(formato: Formato) {
+private fun SeloMusica() {
     val cores = MaterialTheme.colorScheme
-    val pdf = formato == Formato.PDF
-    Box(Modifier.size(48.dp)) {
-        Box(Modifier.size(44.dp).background(cores.primaryContainer, CircleShape), Alignment.Center) {
-            Icon(painterResource(if (pdf) R.drawable.ic_pdf else R.drawable.ic_nota), null, Modifier.size(24.dp), tint = cores.primary)
-        }
-        if (pdf) Text(
-            "PDF", Modifier.align(Alignment.BottomEnd).background(cores.background, RoundedCornerShape(6.dp)).padding(1.5.dp).background(Color(0xFF9E3B40), RoundedCornerShape(4.5.dp)).padding(horizontal = 3.dp),
-            color = Color.White, fontSize = 9.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold,
-        ) else Box(Modifier.align(Alignment.BottomEnd).background(cores.background, CircleShape).padding(1.5.dp).size(18.dp).background(cores.tertiaryContainer, CircleShape), Alignment.Center) {
-            Icon(painterResource(R.drawable.ic_documento), null, Modifier.size(11.dp), tint = cores.onTertiaryContainer)
-        }
+    Box(Modifier.size(44.dp).background(cores.primaryContainer, CircleShape), Alignment.Center) {
+        Icon(painterResource(R.drawable.ic_nota), null, Modifier.size(24.dp), tint = cores.primary)
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ItemMusica(m: Musica, detalhe: String, aoTocar: () -> Unit, classes: String = "", aoSegurar: (() -> Unit)? = null, fim: @Composable () -> Unit = {}) {
+fun ItemMusica(m: Musica, aoTocar: () -> Unit, detalhe: String = "", classes: String = "", aoSegurar: (() -> Unit)? = null, fim: @Composable () -> Unit = {}) {
     val divisoria = MaterialTheme.colorScheme.outlineVariant
-    Row(Modifier.fillMaxWidth().combinedClickable(onLongClickLabel = aoSegurar?.let { "Classificar" }, onLongClick = aoSegurar, onClick = aoTocar).padding(start = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        SeloFormato(m.formato)
+    Row(Modifier.fillMaxWidth().combinedClickable(onLongClickLabel = aoSegurar?.let { "Classificar" }, onLongClick = aoSegurar, onClick = aoTocar).padding(start = 16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        SeloMusica()
         Row(
             Modifier.weight(1f).padding(end = 16.dp).drawBehind { drawLine(divisoria, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }.heightIn(min = 64.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                Text(m.titulo, style = MaterialTheme.typography.bodyLarge, fontSize = 17.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(detalhe, style = MaterialTheme.typography.bodyMedium, letterSpacing = 0.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(m.titulo, style = MaterialTheme.typography.bodyLarge, fontSize = 19.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (detalhe.isNotEmpty()) Text(detalhe, style = MaterialTheme.typography.bodyMedium, letterSpacing = 0.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (classes.isNotEmpty()) Text(classes, style = MaterialTheme.typography.bodyMedium, letterSpacing = 0.sp, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             fim()
