@@ -383,6 +383,21 @@ class TelasTest {
         }
     }
 
+    @Test fun trocaDePastaLevaTudo() {
+        val app = ApplicationProvider.getApplicationContext<CifrasApp>()
+        File(app.filesDir, "lista.json").writeText(kotlinx.serialization.json.Json.encodeToString(listOf(Musica("a", "Santo", Formato.GOOGLE, 0))))
+        File(app.filesDir, "pessoal.json").writeText("""{"pasta":"velha","playlists":[{"id":"p","nome":"Missa","musicas":["b","a","fora"]}],"tons":{"a":2},"classes":{"b":["SANTO"]},"tamanhoLetra":22.0}""")
+        val trocas = mapOf("velha" to "nova", "a" to "a2", "b" to "b2")
+        fun abrir() = Biblioteca(app, pastaInicial = "nova", trocas = trocas)
+        for (b in listOf(abrir(), abrir())) b.pessoal.value.let { p -> // a segunda lê o que a primeira gravou
+            assertEquals("nova", p.pasta); assertEquals(listOf("b2", "a2", "fora"), p.playlists.single().musicas); assertEquals("Missa", p.playlists.single().nome)
+            assertEquals(mapOf("a2" to 2), p.tons); assertEquals(mapOf("b2" to setOf(Classe.SANTO)), p.classes); assertEquals(22f, p.tamanhoLetra)
+            assertEquals("a2", b.musicas.value.single().id)
+        }
+        File(app.filesDir, "pessoal.json").let { it.writeText(it.readText().replace("nova", "velha")) }
+        assertEquals("velha", abrir().pessoal.value.pasta) // quem voltar à pasta antiga fica nela
+    }
+
     @Test fun filtros() {
         fun m(t: String, dia: Long, f: Formato = Formato.PDF) = Musica(t, t, f, dia)
         val l = listOf(m("Ésta", 3), m("abba", 1), m("Zelo", 2, Formato.GOOGLE), m("04 - Bem", 4))

@@ -6,7 +6,10 @@ import br.cifras.nucleo.PastaPublica
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 
 class CifrasApp : Application() {
-    val biblioteca by lazy { Biblioteca(this, pastaInicial = PastaPublica.idDoLink(BuildConfig.PASTA_INICIAL)) }
+    val biblioteca by lazy {
+        val trocas = BuildConfig.TROCAS.split(';').filter { ' ' in it }.associate { it.substringBefore(' ') to it.substringAfter(' ') }
+        Biblioteca(this, pastaInicial = PastaPublica.idDoLink(BuildConfig.PASTA_INICIAL), trocas = trocas)
+    }
 
     override fun onCreate() {
         super.onCreate()

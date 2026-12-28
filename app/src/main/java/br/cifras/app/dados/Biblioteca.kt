@@ -37,8 +37,9 @@ sealed interface Andamento {
  * Acesso à pasta do Drive. Nenhuma letra ou cifra é gravada no aparelho: o arquivo guarda só a lista
  * de nomes (para a tela inicial abrir na hora) e o que é do usuário, como playlists e tons escolhidos.
  * [pastaInicial] é a pasta usada enquanto a pessoa não escolher outra.
+ * [trocas] diz o código novo da pasta e de cada música quando elas mudam de lugar.
  */
-class Biblioteca(private val contexto: Context, private val drive: Drive = Drive(), pastaInicial: String? = null, val leituras: LeiturasOnline = LeiturasOnline()) {
+class Biblioteca(private val contexto: Context, private val drive: Drive = Drive(), pastaInicial: String? = null, trocas: Map<String, String> = emptyMap(), val leituras: LeiturasOnline = LeiturasOnline()) {
     val calendario = CalendarioLiturgico(contexto)
     private val arqLista = File(contexto.filesDir, "lista.json")
     private val arqPessoal = File(contexto.filesDir, "pessoal.json")
@@ -57,6 +58,15 @@ class Biblioteca(private val contexto: Context, private val drive: Drive = Drive
     /** Últimas músicas abertas, só em memória, para ir e voltar numa playlist sem esperar. */
     private val abertas = object : LinkedHashMap<String, Conteudo>(16, 0.75f, true) {
         override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Conteudo>) = size > 6
+    }
+
+    init {
+        if (trocas.isNotEmpty() && !_pessoal.value.trocou) {
+            _musicas.update { l -> l.map { it.copy(id = trocas[it.id] ?: it.id) } }
+            _pessoal.update { it.trocar(trocas) }
+            gravar(arqLista, json.encodeToString(_musicas.value))
+            gravar(arqPessoal, json.encodeToString(_pessoal.value))
+        }
     }
 
     private inline fun <reified T> ler(f: File): T? = runCatching { if (f.exists()) json.decodeFromString<T>(f.readText()) else null }.getOrNull()

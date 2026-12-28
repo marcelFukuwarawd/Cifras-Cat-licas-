@@ -1,6 +1,7 @@
 .gradle/
 build/
 local.properties
+trocas.txt
 .idea/
 *.iml
 .kotlin/

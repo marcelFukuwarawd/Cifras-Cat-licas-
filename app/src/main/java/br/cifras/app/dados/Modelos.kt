@@ -39,7 +39,19 @@ data class Pessoal(
     /** Classificações que o usuário mudou (vazio: ele tirou todas), pelo código do arquivo no Drive (mudar o nome dele não as perde). */
     val classes: Map<String, Set<Classe>> = emptyMap(),
     val tamanhoLetra: Float = 18f,
+    /** Já passou para a pasta nova; não troca de novo se a pessoa escolher a antiga. */
+    val trocou: Boolean = false,
 )
+
+/** Leva playlists, tons e classificações para as cópias das músicas na pasta nova. */
+fun Pessoal.trocar(trocas: Map<String, String>): Pessoal {
+    fun novo(id: String) = trocas[id] ?: id
+    return copy(
+        pasta = pasta?.let(::novo), trocou = true,
+        playlists = playlists.map { p -> p.copy(musicas = p.musicas.map(::novo)) },
+        tons = tons.mapKeys { novo(it.key) }, classes = classes.mapKeys { novo(it.key) },
+    )
+}
 
 enum class Ordem(val rotulo: String) { NOME("Nome"), MODIFICADO("Última edição") }
 enum class Periodo(val rotulo: String, val dias: Int) { SEMANA("7 dias", 7), MES("30 dias", 30), ANO("1 ano", 365) }
