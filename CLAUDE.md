@@ -2,6 +2,7 @@
 
 - Ao criar ou corrigir uma música, deixar o título centralizado na página, mantendo a diagramação das outras folhas: título azul com linha em cima e embaixo, letra preta, cifras em vermelho escuro.
 - Pôr o autor da música logo abaixo do título, alinhado à direita, em letra preta 11, só dentro da folha (nunca no nome do arquivo, fora a exceção abaixo). Manter a linha em branco bem pequena entre o título e o autor, que o app usa para reconhecer o título. Se não achar o autor em fonte confiável, deixar sem e avisar.
+- Nunca deixar a letra toda em caixa alta: maiúscula só no começo de cada verso ou frase, em nomes próprios (Deus, Senhor, Jesus, Espírito, Maria, Igreja...) e nos pronomes e artigos que se referem a Deus ("para Ti", "Vossa bondade", "quem O recebe", "para O Senhor"). Os que se referem a Nossa Senhora ficam em minúscula.
 - Se já houver na pasta uma música de nome igual ou parecido, pôr o autor entre parênteses depois do nome, no arquivo e no título da folha, para diferenciar: "Perdão, Senhor (Pe. Nereu) (227)".
 - Se um arquivo já criado antes não estiver mais na pasta, não repor: muito provavelmente o usuário o editou, trocou o nome ou apagou por haver música parecida.
 
