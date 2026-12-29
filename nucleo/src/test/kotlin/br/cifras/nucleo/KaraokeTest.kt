@@ -40,6 +40,11 @@ class KaraokeTest {
         }
     }
 
+    @Test fun versoQueComecaAntesDoAcordeTambemToca() {
+        val c = LeitorCifra.ler("      D            A\n1. Um dia de alegria,\n     G        D\nCantarei ao Senhor\n")
+        assertEquals(listOf("D", "A", "G", "D"), c.passos(Compasso.QUATRO).map { it.acorde })
+    }
+
     @Test fun estrofeSemCifraUsaOsAcordesDaAnterior() {
         val c = LeitorCifra.ler("C      G\n1. Vem cantar comigo\nF     C\nVem louvar ao Pai\n\nAm    Dm\nRefrao diferente aqui\n\n2. Vem rezar comigo\nVem servir ao Pai\n\nIntro: G  D  2x\n")
         val porLinha = c.passos(Compasso.QUATRO).groupBy({ c.linhas[it.linha].texto }, { it.acorde })
@@ -96,7 +101,9 @@ class KaraokeTest {
         for (f in pasta.listFiles()!!.filter { it.extension == "docx" }) {
             val c = LeitorCifra.ler(Extratores.extrair(f.name, f.readBytes()), f.nameWithoutExtension)
             val p = c.passos(Compasso.QUATRO)
-            println("REAL ${p.size} acordes ${p.sumOf { it.tempos } * 60 / 76} s ${c.linhas.count { it.tipo == TipoLinha.LETRA }} versos ${c.linhas.firstOrNull { it.tipo == TipoLinha.LETRA }?.texto?.take(40)}")
+            val comAcorde = c.linhas.indices.filter { i -> c.linhas[i].acordes.any { Violao.notas(it.texto) != null } }
+            for (m in Compasso.entries) assertEquals(emptyList(), comAcorde - c.passos(m).map { it.linha }.toSet(), "${f.name} ${m.rotulo}: linha com acorde que não toca")
+            println("REAL ${p.size} acordes ${p.sumOf { it.tempos } * 60 / 76} s ${c.linhas.count { it.tipo == TipoLinha.LETRA }} versos ${comAcorde.size} com acorde: ${c.linhas.firstOrNull { it.tipo == TipoLinha.LETRA }?.texto?.take(40)}")
         }
     }
 }

@@ -37,7 +37,7 @@ fun Cifra.passos(compasso: Compasso): List<Passo> {
     val saida = mutableListOf<Passo>()
     var ultimo: String? = null
     acordesPorLinha().forEach { (i, trechos) ->
-        if (trechos.first().first == null && ultimo == null) return@forEach // letra antes do primeiro acorde
+        if (ultimo == null && trechos.none { it.first != null }) return@forEach // letra antes do primeiro acorde
         val bruto = mutableListOf<Pair<String, Int>>()
         // As sílabas antes do primeiro acorde da linha são o embalo para ele, e não mais um acorde.
         val validos = if (trechos.size > 1 && trechos[0].first == null) trechos.drop(1) else trechos
