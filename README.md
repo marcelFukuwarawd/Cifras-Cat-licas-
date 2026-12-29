@@ -8,7 +8,10 @@ Aplicativo Android para ler e tocar as cifras de uma pasta do Google Drive.
 - **Tom:** sobe e desce de meio em meio tom. O tom original aparece em dourado.
 - **Seguir o canto:** reconhece a voz no próprio aparelho e rola a tela até o verso cantado.
 - **Karaokê:** toca os acordes da cifra no compasso e no tom escolhidos, com som de violino, violão ou órgão calculado no aparelho. A cifra não traz o ritmo: a duração de cada acorde vem das sílabas (`Karaoke.kt`), e o compasso e a velocidade se ajustam em cada música. Uma linha "Compasso: 3/4" no arquivo já deixa escolhido.
-- **Playlists** com nome livre.
+- **Rolagem automática:** a letra sobe sozinha, sem microfone, na velocidade escolhida para cada música.
+- **Só a letra:** chave na tela inicial que esconde as cifras de todas as músicas, para quem só canta.
+- **Playlists** com nome livre. Podem ir pelo WhatsApp: o link leva a lista e os tons dentro dele (`Convite.kt`), sem servidor, e vale entre Android e iPhone.
+- **Folheto em PDF:** a playlist inteira num arquivo só, uma música por folha A4, com as cifras ou só com a letra.
 
 Arquivos com "terço" no nome ficam de fora.
 

@@ -1,12 +1,14 @@
 // As telas do aplicativo, iguais às do Android.
 import { criarBiblioteca, ajustesAtivos, ErroDrive, FILTRO, filtrar, idDoLink, PERIODOS, ROTULO } from './dados.js';
 import { escrita, FIM, hoje, INICIO, lerAno, lerLeituras, noCalendario, somarDias, somarMeses } from './liturgia.js';
-import { compassoDaCifra, compassosDoKaraoke, enderecoYouTube, enderecoYouTubeMusic, SeguidorDaLetra, temKaraoke, timbresDoKaraoke, todasAsClasses, tomTransposto, transpor } from './nucleo/CifrasCatolicas-web.mjs';
-import { fichas, folhaDe, gravarPdf, nomeDoArquivo, paraImprimir } from './folha.js';
+import { compassoDaCifra, compassosDoKaraoke, enderecoYouTube, enderecoYouTubeMusic, lerPlaylist, linkDaPlaylist, mensagemDaPlaylist, SeguidorDaLetra, temKaraoke, timbresDoKaraoke, todasAsClasses, tomTransposto, transpor } from './nucleo/CifrasCatolicas-web.mjs';
+import { fichas, folhaDe, gravarPdf, nomeDoArquivo, nomeSeguro, paraImprimir } from './folha.js';
 import { ErroVoz, ouvirCanto } from './voz.js';
 import { abrirAcorde } from './acorde.js';
 import { tocarKaraoke } from './karaoke.js';
 
+// Playlist mandada por outra pessoa, no link; lida antes que o endereço volte a mostrar a pasta
+const chegou = lerPlaylist(location.hash);
 const bib = criarBiblioteca();
 const CLASSES = todasAsClasses();
 const app = document.getElementById('app');
@@ -41,6 +43,7 @@ const ICONES = {
   microfone: 'M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zM17.3 11c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z', parar: 'M6 6h12v12H6z',
   youtube: 'M5.5,5h13C20.4,5 22,6.6 22,8.5v7c0,1.9 -1.6,3.5 -3.5,3.5h-13C3.6,19 2,17.4 2,15.5v-7C2,6.6 3.6,5 5.5,5zM10,8.7v6.6l5.6,-3.3z',
   youtubeMusic: 'M12,2.5a9.5,9.5 0,1 0,0 19a9.5,9.5 0,1 0,0 -19zM12,6.3a5.7,5.7 0,1 1,0 11.4a5.7,5.7 0,1 1,0 -11.4zM12,7.6a4.4,4.4 0,1 0,0 8.8a4.4,4.4 0,1 0,0 -8.8zM10.5,9.5v5l4,-2.5z',
+  rolagem: 'M3 5h10v2H3zM3 11h10v2H3zM3 17h10v2H3zM17 4h2v12.2l2.1-2.1 1.4 1.4L18 20l-4.5-4.5 1.4-1.4 2.1 2.1z',
   baixo: 'M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z', cima: 'M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z',
   liturgia: '<path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M6,5.5h12c1.1,0 2,0.9 2,2V18.5c0,1.1 -0.9,2 -2,2H6c-1.1,0 -2,-0.9 -2,-2V7.5C4,6.4 4.9,5.5 6,5.5zM8.2,3.3v3.7M15.8,3.3v3.7M12,10v7.5M9.3,12.5h5.4"/>',
 };
@@ -139,6 +142,7 @@ function menu(botao, itens) {
 const botaoMenu = (rotulo, itens) => h('button.icone', { 'aria-label': rotulo, title: rotulo, onclick: e => { e.stopPropagation(); menu(e.currentTarget, itens().filter(Boolean)); } }, ic('opcoes'));
 
 const aviso = (titulo, texto) => sobrepor('dialogo', f => [h('h2', {}, titulo), h('p', {}, texto), h('div.botoes', {}, h('button.texto', { onclick: f }, 'Entendi'))]);
+const chave = (texto, ligada, mudar, detalhe) => h('button.chave', { role: 'switch', 'aria-checked': String(!!ligada), onclick: () => mudar(!ligada) }, h('span', {}, texto, detalhe && h('small', {}, detalhe)), h('i'));
 const confirmar = (titulo, texto, acao, feito) => sobrepor('dialogo', f => [h('h2', {}, titulo), h('p', {}, texto), h('div.botoes', {}, h('button.texto', { onclick: f }, 'Cancelar'), h('button.texto', { onclick: () => { f(); feito(); } }, acao))]);
 
 function pedirNome(titulo, inicial, acao, feito) {
@@ -178,6 +182,8 @@ function empilhar(criar, trocando) {
 }
 const voltar = () => { if (pilha.length > 1) history.back(); };
 addEventListener('popstate', () => {
+  const veio = lerPlaylist(location.hash);
+  if (veio) { bib.mostrarNoEndereco(); receberPlaylist(veio); return; } // tocaram num link com o aplicativo aberto
   bib.mostrarNoEndereco(); // a tela de baixo pode ter guardado um endereço antigo
   // Voltar primeiro fecha o que estiver aberto por cima, como no Android.
   if (abertas.length) { abertas.at(-1)(); if (pilha.length > 1) history.pushState({}, '', location.href); return; }
@@ -201,7 +207,7 @@ function telaInicio() {
     avisos, corpo, flutuante, h('nav.abas', {}, abas));
 
   // Partes da lista de músicas
-  const letras = h('div.letras'), momentos = h('div.letras.momentos'), calendario = telaCalendario(), lista = h('div.itens'), contador = h('p.contador'), bolinha = h('span.bolinha');
+  const letras = h('div.letras'), momentos = h('div.letras.momentos'), calendario = telaCalendario(), lista = h('div.itens'), contador = h('div.contador'), bolinha = h('span.bolinha');
   const roda = h('div.puxar', {}, girando(24)), rolagem = h('div.rolagem', {}, contador, lista);
   const busca_ = campoBusca('', t => { busca = t; mostrar(true); });
   const painel = h('div.painel', {}, h('div.topo', {}, busca_, h('span.com-bolinha', {}, botaoIcone('filtro', 'Ordenar e filtrar', () => folhaFiltros(() => mostrar(true))), bolinha)), letras, momentos, h('div.area', {}, roda, rolagem));
@@ -218,14 +224,14 @@ function telaInicio() {
     momentos.replaceChildren(...CLASSES.map(c => opcao(c.rotulo, classe === c.id, () => { classe = classe === c.id ? null : c.id; mostrar(true); })));
     momentos.scrollLeft = xm;
     const daClasse = m => bib.classesDe(m).includes(classe), achadas = filtrar(bib.musicas, filtroGuardado, busca, letra, classe && daClasse);
-    contador.textContent = contar(achadas.length, 'música', 'músicas');
+    contador.replaceChildren(contar(achadas.length, 'música', 'músicas'), chaveSoLetra());
     lista.replaceChildren(...(!achadas.length && bib.musicas.length
       ? [vazio('filtro', 'Nada encontrado', classe && !bib.musicas.some(daClasse) ? `Nenhuma música classificada como ${CLASSES.find(c => c.id === classe).rotulo} ainda. Segure o dedo em uma música da lista para classificar.` : 'Tente outra palavra ou limpe os filtros.', h('button.texto', { onclick: () => { const c = busca_.querySelector('input'); c.value = ''; busca_.querySelector('button').hidden = true; busca = ''; letra = classe = null; filtroGuardado = { ...FILTRO }; mostrar(true); } }, 'Limpar tudo'))]
       : achadas.map(m => itemMusica(m, '', () => empilhar(() => telaMusica(m.id, null)), ic('direita'), rotulos(bib.classesDe(m)), () => folhaClasses(m)))));
     if (doComeco) rolagem.scrollTop = 0;
   }
 
-  let vistas = null, classificadas = null, andando = null;
+  let vistas = null, classificadas = null, soLetra = null, andando = null;
   function atualizar() {
     const a = bib.andamento;
     if (a !== andando) {
@@ -238,12 +244,13 @@ function telaInicio() {
     if (!bib.pessoal.pasta) return corpo.replaceChildren(vazio('nota', 'Escolha sua pasta', 'Cole o link da pasta do Google Drive onde estão as músicas. É uma vez só, e as letras são lidas direto de lá.', h('button.cheio', { onclick: () => empilhar(telaConectar) }, 'Colar link da pasta')));
     if (!bib.pessoal.chave && !bib.musicas.length) return corpo.replaceChildren(vazio('nota', 'Falta a chave do Google', 'É ela que deixa o navegador ver a lista da sua pasta. É uma vez só.', h('button.cheio', { onclick: () => empilhar(telaConectar) }, 'Colocar a chave')));
     if (corpo.firstChild !== painel) corpo.replaceChildren(painel);
-    if (vistas !== bib.musicas || classificadas !== bib.pessoal.classes) { vistas = bib.musicas; classificadas = bib.pessoal.classes; mostrar(false); }
+    if (vistas !== bib.musicas || classificadas !== bib.pessoal.classes || soLetra !== bib.pessoal.soLetra) { soLetra = bib.pessoal.soLetra; vistas = bib.musicas; classificadas = bib.pessoal.classes; mostrar(false); }
   }
   function playlists() {
     const existentes = new Set(bib.musicas.map(m => m.id));
-    if (!bib.pessoal.playlists.length) return vazio('playlist', 'Nenhuma playlist ainda', 'Monte o repertório da missa ou do ensaio e toque uma música depois da outra.');
-    return h('div.rolagem.playlists', {}, bib.pessoal.playlists.map(p => h('button.cartao', { onclick: () => empilhar(() => telaPlaylist(p.id)) }, ic('playlist'), h('span', {}, h('strong', {}, p.nome), h('small', {}, contar(p.musicas.filter(i => existentes.has(i)).length, 'música', 'músicas'))))));
+    const receber = h('button.contorno', { onclick: colarPlaylist }, 'Receber playlist do WhatsApp');
+    if (!bib.pessoal.playlists.length) return vazio('playlist', 'Nenhuma playlist ainda', 'Monte o repertório da missa ou do ensaio e toque uma música depois da outra.', receber);
+    return h('div.rolagem.playlists', {}, h('div.contador', {}, contar(bib.pessoal.playlists.length, 'playlist', 'playlists'), chaveSoLetra()), bib.pessoal.playlists.map(p => h('button.cartao', { onclick: () => empilhar(() => telaPlaylist(p.id)) }, ic('playlist'), h('span', {}, h('strong', {}, p.nome), h('small', {}, contar(p.musicas.filter(i => existentes.has(i)).length, 'música', 'músicas'))))), receber);
   }
   function tudo() {
     titulo.replaceChildren(['Cifras Católicas', 'Playlists', 'Liturgia'][aba], ...(aba ? [] : [cruz()]));
@@ -433,12 +440,91 @@ function telaConectar() {
 }
 
 // ---- Playlist ----
+/** Fica na tela inicial, e não dentro da música, para ligar uma vez só e valer para todas. */
+const chaveSoLetra = () => chave('Só a letra', bib.pessoal.soLetra, soLetra => bib.mudar(() => ({ soLetra })));
+
+/** Mostra a playlist que chegou antes de guardá-la. */
+const noIPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function receberPlaylist(c, copiada) {
+  const link = linkDaPlaylist(c.nome, c.musicas.map(m => m.id), c.musicas.map(m => m.tom));
+  // Quem usa o Android tem o aplicativo próprio: o botão passa a playlist para ele
+  if (!copiada && /Android/.test(navigator.userAgent)) {
+    const codigo = link.slice(link.indexOf('#') + 1);
+    return sobrepor('dialogo', f => [h('h2', {}, `Playlist “${c.nome}”`), h('p', {}, `${contar(c.musicas.length, 'música', 'músicas')} para o aplicativo Cifras Católicas.`),
+      h('p', {}, 'Se o botão não abrir o aplicativo, instale nele a versão 2.9 ou mais nova. Também dá para copiar a mensagem e, no aplicativo, tocar em Playlists e em Receber playlist do WhatsApp.'),
+      h('div.botoes', {}, h('button.texto', { onclick: f }, 'Fechar'), h('a.cheio', { href: `intent://receber?${codigo}#Intent;scheme=cifras;package=br.cifras.app;end` }, 'Abrir no aplicativo'))]);
+  }
+  // No iPhone o link abre no Safari, que não enxerga as playlists do ícone da Tela de Início
+  const noSafari = !copiada && noIPhone && !navigator.standalone;
+  folha(fechar => {
+    const porId = new Map(bib.musicas.map(m => [m.id, m])), achadas = c.musicas.map(m => porId.get(m.id)).filter(Boolean), faltam = c.musicas.length - achadas.length;
+    const lista = !bib.musicas.length ? [h('p.suave', {}, bib.pessoal.pasta ? 'Esperando a lista de músicas da pasta.' : 'A pasta das músicas ainda não foi escolhida aqui.')] : [
+      !achadas.length && h('p', {}, 'Nenhuma destas músicas está na sua pasta.'),
+      h('div.recebidas', {}, achadas.map((m, i) => h('p', {}, `${i + 1}. ${m.titulo}`))),
+      achadas.length > 0 && faltam > 0 && h('p.suave', {}, faltam === 1 ? '1 música não está na sua pasta e fica de fora.' : `${faltam} músicas não estão na sua pasta e ficam de fora.`),
+      achadas.length > 0 && h('p.suave', {}, 'As músicas ficam nos tons de quem mandou.')];
+    const guardar = h(noSafari ? 'button.contorno.largo' : 'button.cheio.largo', { disabled: !achadas.length, onclick: () => { fechar(); const id = bib.receber(c); empilhar(() => telaPlaylist(id)); } }, noSafari ? 'Guardar aqui no Safari' : 'Adicionar');
+    return [h('h2', {}, `Receber “${c.nome}”?`), lista,
+      noSafari && [h('p', {}, 'Usa o ícone Cifras na Tela de Início? Toque em Copiar, abra o ícone, vá em Playlists e toque em Receber playlist do WhatsApp.'),
+        h('button.cheio.largo', { onclick: () => navigator.clipboard.writeText(link).then(() => dizer('Copiado. Agora abra o ícone Cifras.'), () => dizer('Não consegui copiar. Copie a mensagem no WhatsApp.')) }, 'Copiar')],
+      guardar];
+  });
+}
+
+/** Para o ícone da Tela de Início, que o link do WhatsApp não abre. */
+function colarPlaylist() {
+  const erro = h('p.erro', { role: 'alert' });
+  const s = sobrepor('folha', fechar => {
+    const ler = t => { const c = lerPlaylist(t); if (c) { fechar(); receberPlaylist(c, true); } else erro.textContent = 'Não achei uma playlist no que foi copiado. Copie a mensagem inteira e tente de novo.'; };
+    const campo = h('textarea', { rows: '3', 'aria-label': 'Mensagem', placeholder: 'Ou cole a mensagem aqui', oninput: () => { erro.textContent = ''; if (lerPlaylist(campo.value)) ler(campo.value); } });
+    return [h('div.puxador'), h('div.miolo', {}, h('h2', {}, 'Receber playlist'), h('p', {}, '1. No WhatsApp, segure o dedo na mensagem da playlist e toque em Copiar.'), h('p', {}, '2. Volte aqui e toque no botão abaixo. Se aparecer “Colar”, toque de novo.'), erro,
+      h('button.cheio.largo', { onclick: () => navigator.clipboard?.readText ? navigator.clipboard.readText().then(ler, () => { erro.textContent = 'O aparelho não deixou colar. Segure o dedo no campo abaixo e toque em Colar.'; }) : campo.focus() }, 'Colar a mensagem'), campo)];
+  });
+  return s;
+}
+
+/** Todas as músicas da playlist num PDF só, na ordem e nos tons escolhidos, uma por folha. */
+function folhaFolheto(nome, musicas) {
+  let soLetra = bib.pessoal.soLetra, conteudos = null, abertas = 0, viva = true, folhas = {};
+  const arquivo = nomeSeguro(nome), tons = { ...bib.pessoal.tons };
+  async function ler() {
+    conteudos = null; abertas = 0; folhas = {}; s.desenhar();
+    const lidos = [], fila = musicas.map((m, i) => [m, i]);
+    await Promise.all([1, 2, 3, 4].map(async () => {
+      for (let v; viva && (v = fila.shift());) {
+        const c = await bib.abrir(v[0]).catch(() => null);
+        lidos[v[1]] = c && (c.paginas.length || c.cifra.linhas.length) ? c : null;
+        abertas++; if (viva) s.desenhar();
+      }
+    }));
+    if (!viva) return;
+    conteudos = lidos; s.desenhar();
+  }
+  const prontas = () => musicas.map((m, i) => [m, conteudos?.[i]]).filter(([, c]) => c);
+  const montar = () => folhas[soLetra] ??= prontas().map(([m, c]) => folhaDe(m.titulo, c, tons[m.id] ?? 0, soLetra));
+  const s = folha(fechar => {
+    const faltaram = conteudos ? musicas.filter((_, i) => !conteudos[i]) : [], n = prontas().reduce((t, [, c]) => t + Math.max(1, c.paginas.length), 0), pode = { disabled: !n };
+    return [h('h2', {}, 'Folheto em PDF'),
+      conteudos ? h('p.suave', {}, `${contar(n, 'folha A4', 'folhas A4')}, na ordem e nos tons da playlist`) : [h('p.suave', {}, `Abrindo as músicas: ${abertas} de ${musicas.length}`), h('progress', { max: String(musicas.length), value: String(abertas) })],
+      faltaram.length > 0 && [h('p.erro', {}, `Não consegui abrir e vão ficar de fora: ${faltaram.map(m => m.titulo).join(', ')}.`), h('button.texto', { onclick: ler }, 'Tentar de novo')],
+      chave('Só a letra', soLetra, v => { soLetra = v; s.desenhar(); }, 'Sem as cifras, para o povo cantar'),
+      h('button.cheio.largo', { ...pode, onclick: () => salvar(gravarPdf(montar(), nome), arquivo, fechar) }, 'Enviar ou salvar'),
+      h('button.contorno.largo', { ...pode, onclick: () => { const f = montar(); fechar(); imprimir(f, arquivo); } }, 'Imprimir')];
+  }, () => { viva = false; });
+  ler();
+}
+
 function telaPlaylist(id) {
   let escolhendo = false, busca = '';
   const el = h('section.tela'), corpo = h('div.corpo-tela');
   const lista = h('div.itens'), rolagem = h('div.rolagem.com-botao', {}, lista);
   const playlist = () => bib.pessoal.playlists.find(p => p.id === id);
   const alternar = m => bib.mudarPlaylist(id, p => ({ musicas: p.musicas.includes(m) ? p.musicas.filter(x => x !== m) : [...p.musicas, m] }));
+  const presentes = () => { const porId = new Map(bib.musicas.map(m => [m.id, m])); return playlist().musicas.map(i => porId.get(i)).filter(Boolean); };
+  const enviar = () => {
+    const ms = presentes(), texto = mensagemDaPlaylist(playlist().nome, ms.map(m => m.id), ms.map(m => m.titulo), ms.map(m => bib.pessoal.tons[m.id] ?? 0));
+    h('a', { href: `https://wa.me/?text=${encodeURIComponent(texto)}`, target: '_blank', rel: 'noopener' }).click();
+  };
   const modo = sim => { escolhendo = sim; busca = ''; montar(); rolagem.scrollTop = 0; };
   const sair = () => escolhendo ? modo(false) : voltar();
 
@@ -446,6 +532,7 @@ function telaPlaylist(id) {
     const p = playlist();
     if (!p) return;
     el.replaceChildren(barra(escolhendo ? 'Adicionar músicas' : p.nome, sair, escolhendo ? [] : [botaoMenu('Opções da playlist', () => [
+      ...(presentes().length ? [['Enviar pelo WhatsApp', enviar], ['Folheto em PDF', () => folhaFolheto(playlist().nome, presentes())]] : []),
       ['Renomear', () => pedirNome('Renomear playlist', playlist().nome, 'Salvar', n => bib.mudarPlaylist(id, () => ({ nome: n.trim() })))],
       ['Apagar playlist', () => confirmar(`Apagar “${playlist().nome}”?`, 'As músicas continuam na biblioteca e no Google Drive.', 'Apagar', () => { voltar(); bib.apagarPlaylist(id); })]])]),
       escolhendo ? h('div.topo.so', {}, campoBusca(busca, t => { busca = t; listar(); rolagem.scrollTop = 0; })) : '', corpo);
@@ -523,9 +610,10 @@ function rolarDevagar(area, destino) {
 function telaMusica(id, playlistId) {
   const musica = bib.musicas.find(m => m.id === id);
   if (!musica) return { el: h('section.tela', {}, vazio('nota', 'Música indisponível', 'Ela não está mais na pasta do Google Drive.', h('button.cheio', { onclick: voltar }, 'Voltar'))) };
-  const youtube = c => h('div.youtube', {}, [['YouTube Music', 'youtubeMusic', enderecoYouTubeMusic], ['YouTube', 'youtube', enderecoYouTube]].map(([nome, icone, endereco]) => h('a.texto', { href: endereco(musica.titulo, c), target: '_blank', rel: 'noopener' }, ic(icone, 20), nome)), c && temKaraoke(c) && h('button.texto', { onclick: () => { karaoke = true; rodape(); } }, ic('nota', 20), 'Karaokê'));
+  const youtube = c => h('div.youtube', {}, [['YouTube Music', 'youtubeMusic', enderecoYouTubeMusic], ['YouTube', 'youtube', enderecoYouTube]].map(([nome, icone, endereco]) => h('a.texto', { href: endereco(musica.titulo, c), target: '_blank', rel: 'noopener' }, ic(icone, 20), nome)), c && temKaraoke(c) && h('button.texto', { onclick: () => { pararRolagem(); rolagem = false; karaoke = true; rodape(); } }, ic('nota', 20), 'Karaokê'), c && h('button.texto', { onclick: () => { if (som) pararSom(); karaoke = false; rolagem = true; rodape(); } }, ic('rolagem', 20), 'Rolagem'));
   let conteudo = null, seguidor = null, viva = true, linhas = [], atual = -1, desenhado = '', topoDaFolha = null;
   let ouvindo = false, pronto = false, escutado = '', pararVoz = null, sessao = 0;
+  let rolagem = false, rolando = 0; // o painel está aberto; a vez da rolagem que está andando
   let karaoke = false, som = null; // o painel está aberto; o que está tocando
   const topo = h('div'), corpo = h('div.corpo-tela'), pe = h('div'), el = h('section.tela.musica', {}, topo, corpo, pe);
   const area = h('div.rolagem.cifra');
@@ -550,15 +638,16 @@ function telaMusica(id, playlistId) {
   }
 
   function desenhar() {
-    const c = conteudo.cifra, s = semitons(), tam = bib.pessoal.tamanhoLetra, max = corpo.clientWidth - 40;
-    const chave = `${s}|${tam}|${max}`;
+    const c = conteudo.cifra, s = semitons(), { soLetra } = bib.pessoal, tam = bib.pessoal.tamanhoLetra * (soLetra ? 1.2 : 1), max = corpo.clientWidth - 40;
+    const chave = `${s}|${tam}|${max}|${soLetra}`;
     if (chave === desenhado || max <= 0) return;
     // Mantém no alto a mesma linha ao mudar o tom, o tamanho ou girar o aparelho
     const primeira = linhas.findIndex(l => l.offsetTop + l.offsetHeight > area.scrollTop), folga = primeira > 0 ? area.scrollTop - linhas[primeira].offsetTop : 0;
     desenhado = chave;
     const bemol = c.tom ? tomTransposto(c.tom.indice, c.tom.menor, s).bemol : s < 0, mudar = a => transpor(a, s, bemol);
     area.style.setProperty('--tam', `${tam}px`);
-    linhas = c.linhas.map((l, i) => {
+    linhas = (soLetra ? c.linhasSoLetra() : c.linhas).map((l, i) => {
+      if (!l) return h('div', { hidden: true });
       const dentro = l.tipo === 'LETRA' ? linhaCifrada(l, mudar, tam, max)
         : l.tipo === 'ACORDES' ? h('div.so-acordes', {}, fichas(l).map(f => h('span.' + (f.acorde ? 'ac' : 'le'), {}, f.acorde ? mudar(f.t) : f.t)))
           : h('div.' + l.tipo.toLowerCase(), {}, l.texto);
@@ -575,21 +664,52 @@ function telaMusica(id, playlistId) {
     if (i < 0) return;
     area.classList.add('seguindo');
     linhas[i]?.classList.add('atual');
-    if (linhas[i]) rolarDevagar(area, Math.max(0, linhas[i].offsetTop - area.clientHeight * 0.28));
+    if (linhas[i] && !linhas[i].hidden) rolarDevagar(area, Math.max(0, linhas[i].offsetTop - area.clientHeight * 0.28));
   }
 
   function rodape() {
     if (!temTexto()) return pe.replaceChildren();
     const c = conteudo.cifra, s = semitons(), t = c.tom && c.temAcordes ? tomTransposto(c.tom.indice, c.tom.menor, s) : null;
-    pe.replaceChildren(h('footer.barra-musica', {}, karaoke && painelKaraoke(),
+    pe.replaceChildren(h('footer.barra-musica', {}, karaoke && painelKaraoke(), rolagem && painelRolagem(),
       ouvindo && h('p', { 'aria-live': 'off' }, h('bdi', {}, !pronto ? 'Preparando o microfone' : !escutado ? 'Pode cantar. Toque numa linha para começar dali.' : `Ouvindo: ${escutado}`)),
       h('div', {},
-        t ? h('div.tons', {}, botaoIcone('menos', 'Descer meio tom', () => mudarTom(s - 1)),
+        t && !bib.pessoal.soLetra ? h('div.tons', {}, botaoIcone('menos', 'Descer meio tom', () => mudarTom(s - 1)),
           h('button.tom' + (s ? '' : '.original'), { 'aria-label': `Escolher o tom. Agora: ${t.nome}`, onclick: folhaTom }, h('strong', {}, t.nome), h('small', {}, s ? (s > 0 ? `+${s}` : s) : 'original')),
           botaoIcone('mais', 'Subir meio tom', () => mudarTom(s + 1)),
-          s !== 0 && h('button.volta', { 'aria-label': 'Voltar ao tom original', onclick: () => mudarTom(0) }, ic('desfazer', 18), c.tom.nome)) : h('span.so-letra', {}, 'Só letra, sem acordes'),
+          s !== 0 && h('button.volta', { 'aria-label': 'Voltar ao tom original', onclick: () => mudarTom(0) }, ic('desfazer', 18), c.tom.nome)) : h('span.so-letra', {}, bib.pessoal.soLetra ? 'Só a letra, sem cifras' : 'Só letra, sem acordes'),
         seguidor.frases.length > 0 && h('button.cheio.seguir' + (ouvindo ? '.claro' : ''), { onclick: alternarVoz }, ouvindo && !pronto ? girando(18) : ic(ouvindo ? 'parar' : 'microfone', 20), ouvindo ? 'Parar' : 'Seguir'))));
   }
+
+  // --- Rolagem automática: a letra sobe sozinha, na velocidade escolhida para esta música ---
+  const velocidade = () => bib.pessoal.rolagens[id] ?? 4;
+  function painelRolagem() {
+    const v = velocidade(), mudar = n => bib.mudar(p => ({ rolagens: { ...p.rolagens, [id]: n } }));
+    return h('section.karaoke', {},
+      h('div', {}, h('h2', {}, 'Rolagem automática'), botaoIcone('fechar', 'Fechar a rolagem', () => { pararRolagem(); rolagem = false; rodape(); })),
+      h('div', {}, h('span', {}, 'Velocidade'), botaoIcone('menos', 'Mais devagar', () => mudar(v - 1), { disabled: v <= 1 }), h('strong', {}, v), botaoIcone('mais', 'Mais rápido', () => mudar(v + 1), { disabled: v >= 20 }),
+        h('button.cheio.seguir', { onclick: () => { if (rolando) pararRolagem(); else rolar(); rodape(); } }, ic(rolando ? 'parar' : 'tocar', 20), rolando ? 'Parar' : 'Iniciar')));
+  }
+  function rolar() {
+    if (som) pararSom();
+    if (ouvindo) pararDeOuvir();
+    let antes = performance.now(), onde = area.scrollTop, posta = onde;
+    const passo = agora => {
+      if (!viva || !rolando) return;
+      // O navegador arredonda a posição; se ela mudou de verdade foi o dedo, e a rolagem segue dali
+      if (dedo || Math.abs(area.scrollTop - posta) > 2) onde = area.scrollTop;
+      else onde += velocidade() * 2 * bib.pessoal.tamanhoLetra * (bib.pessoal.soLetra ? 1.2 : 1) / 18 * Math.min(agora - antes, 100) / 1000;
+      antes = agora;
+      if (!dedo) area.scrollTop = onde;
+      posta = area.scrollTop;
+      if (!dedo && area.scrollTop + area.clientHeight >= area.scrollHeight - 1) { rolando = 0; return rodape(); }
+      rolando = requestAnimationFrame(passo);
+    };
+    rolando = requestAnimationFrame(passo);
+  }
+  function pararRolagem() { cancelAnimationFrame(rolando); rolando = 0; }
+  let dedo = false;
+  area.addEventListener('touchstart', () => { dedo = true; }, { passive: true });
+  for (const fim of ['touchend', 'touchcancel']) area.addEventListener(fim, e => { dedo = e.touches.length > 0; }, { passive: true });
 
   // --- Karaokê ---
   const ritmo = () => bib.pessoal.ritmos[id] ?? (({ id: compasso, andamento }) => ({ compasso, andamento }))(compassoDaCifra(conteudo.cifra));
@@ -611,6 +731,7 @@ function telaMusica(id, playlistId) {
         h('button.cheio.seguir', { onclick: () => som ? pararSom() : tocar(-1) }, ic(som ? 'parar' : 'tocar', 20), som ? 'Parar' : 'Tocar')));
   }
   function tocar(desde) {
+    pararRolagem();
     if (ouvindo) pararDeOuvir(); // o microfone ouviria os acordes
     try {
       som = tocarKaraoke(conteudo.cifra, ritmo().compasso, () => ({ tom: semitons(), timbre: bib.pessoal.timbre, andamento: ritmo().andamento }), desde, destacar,
@@ -635,6 +756,7 @@ function telaMusica(id, playlistId) {
     if (mensagem) aviso('Microfone', mensagem);
   }
   async function alternarVoz() {
+    pararRolagem();
     if (som) pararSom();
     if (ouvindo) return pararDeOuvir();
     const minha = ++sessao;
@@ -670,8 +792,8 @@ function telaMusica(id, playlistId) {
     const c = conteudo.cifra, s = semitons(), nome = nomeDoArquivo(musica.titulo, c, s);
     const tom = c.tom && c.temAcordes && !conteudo.paginas.length ? tomTransposto(c.tom.indice, c.tom.menor, s).nome : null;
     folha(fechar => [h('h2', {}, 'Exportar em PDF'), h('p.suave', {}, tom ? `Uma folha A4, no tom de ${tom}` : 'Folha A4'),
-      h('button.cheio.largo', { onclick: () => { fechar(); imprimir(folhaDe(musica.titulo, conteudo, s), nome); } }, 'Imprimir'),
-      h('button.contorno.largo', { onclick: () => salvar(gravarPdf(folhaDe(musica.titulo, conteudo, s), nome.slice(0, -4)), nome, fechar) }, 'Salvar o arquivo')]);
+      h('button.cheio.largo', { onclick: () => { fechar(); imprimir([folhaDe(musica.titulo, conteudo, s)], nome); } }, 'Imprimir'),
+      h('button.contorno.largo', { onclick: () => salvar(gravarPdf([folhaDe(musica.titulo, conteudo, s)], nome.slice(0, -4)), nome, fechar) }, 'Salvar o arquivo')]);
   }
 
   async function carregar() {
@@ -692,7 +814,7 @@ function telaMusica(id, playlistId) {
   }
 
   const observador = new ResizeObserver(() => { if (temTexto()) desenhar(); });
-  const esconder = () => { if (document.hidden) { if (som) pararSom(); if (ouvindo) pararDeOuvir(); } else manterAceso(); };
+  const esconder = () => { if (document.hidden) { if (rolando) { pararRolagem(); rodape(); } if (som) pararSom(); if (ouvindo) pararDeOuvir(); } else manterAceso(); };
   // A tela não apaga enquanto a cifra está aberta.
   let trava = null;
   async function manterAceso() { try { const t = await navigator.wakeLock?.request('screen'); if (viva) trava = t; else t?.release(); } catch { /* sem suporte ou bateria fraca */ } }
@@ -701,15 +823,15 @@ function telaMusica(id, playlistId) {
   return {
     el,
     aoEntrar() { carregar(); manterAceso(); observador.observe(corpo); document.addEventListener('visibilitychange', esconder); },
-    aoSair() { viva = false; if (som) pararSom(); pararDeOuvir(); trava?.release(); observador.disconnect(); document.removeEventListener('visibilitychange', esconder); },
+    aoSair() { viva = false; pararRolagem(); if (som) pararSom(); pararDeOuvir(); trava?.release(); observador.disconnect(); document.removeEventListener('visibilitychange', esconder); },
     atualizar() { cabecalho(); if (temTexto()) { desenhar(); rodape(); } },
   };
 }
 
 // ---- PDF ----
-function imprimir(f, nome) {
+function imprimir(folhas, nome) {
   const titulo = document.title, area = document.getElementById('impressao');
-  area.innerHTML = paraImprimir(f);
+  area.innerHTML = folhas.map(paraImprimir).join('');
   document.title = nome.slice(0, -4); // é o nome sugerido ao salvar pela tela de impressão
   addEventListener('afterprint', () => { document.title = titulo; }, { once: true });
   Promise.all([...area.querySelectorAll('img')].map(i => i.decode().catch(() => {}))).then(() => print());
@@ -732,6 +854,7 @@ async function salvar(bytes, nome, fechar) {
 // ---- Começo ----
 app.replaceChildren();
 empilhar(telaInicio);
+if (chegou) receberPlaylist(chegou);
 // Com o app aberto, confere a pasta do Drive ao entrar, ao voltar para ele e a cada 5 minutos.
 let ultima = 0;
 const conferir = () => { if (!document.hidden && Date.now() - ultima > 4000) { ultima = Date.now(); bib.atualizar(); } };

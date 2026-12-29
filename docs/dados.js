@@ -114,7 +114,7 @@ const doEndereco = new URLSearchParams(location.hash.slice(1));
 
 class Biblioteca {
   musicas = guardado('lista', []).map(completar);
-  pessoal = { pasta: null, chave: null, playlists: [], tons: {}, classes: {}, tamanhoLetra: 18, timbre: 'VIOLAO', ritmos: {}, ...guardado('pessoal', {}) };
+  pessoal = { pasta: null, chave: null, playlists: [], tons: {}, classes: {}, tamanhoLetra: 18, timbre: 'VIOLAO', ritmos: {}, soLetra: false, rolagens: {}, ...guardado('pessoal', {}) };
   andamento = { tipo: 'parado' };
   #ouvintes = new Set();
   #abertas = new Map();
@@ -132,7 +132,7 @@ class Biblioteca {
   /** Mantém o endereço pronto para "Adicionar à Tela de Início" ou para mandar a alguém. */
   mostrarNoEndereco() {
     const { pasta, chave } = this.pessoal;
-    if (pasta || chave) history.replaceState(history.state, '', '#' + new URLSearchParams({ ...(pasta && { pasta }), ...(chave && { chave }) }));
+    if (pasta || chave || /[#&]lista=/.test(location.hash)) history.replaceState(history.state, '', '#' + new URLSearchParams({ ...(pasta && { pasta }), ...(chave && { chave }) }));
   }
 
   ouvir(f) { this.#ouvintes.add(f); return () => this.#ouvintes.delete(f); }
@@ -144,6 +144,16 @@ class Biblioteca {
     const p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), nome: nome.trim(), musicas: comMusica ? [comMusica] : [] };
     this.mudar(x => ({ playlists: [...x.playlists, p] }));
     return p.id;
+  }
+  /** Guarda como playlist nova a que outra pessoa mandou, com os tons dela. Músicas que não estão na pasta ficam de fora. */
+  receber(c) {
+    const tem = new Set(this.musicas.map(m => m.id)), dela = c.musicas.filter(m => tem.has(m.id)), nomes = this.pessoal.playlists.map(p => p.nome);
+    let nome = c.nome;
+    for (let n = 2; nomes.includes(nome); n++) nome = `${c.nome} (${n})`;
+    const id = this.criarPlaylist(nome);
+    this.mudar(p => { const tons = { ...p.tons }; for (const m of dela) if (m.tom) tons[m.id] = m.tom; else delete tons[m.id]; return { tons }; });
+    this.mudarPlaylist(id, () => ({ musicas: dela.map(m => m.id) }));
+    return id;
   }
   mudarPlaylist(id, alteracao) { this.mudar(x => ({ playlists: x.playlists.map(p => p.id === id ? { ...p, ...alteracao(p) } : p) })); }
   apagarPlaylist(id) { this.mudar(x => ({ playlists: x.playlists.filter(p => p.id !== id) })); }
@@ -165,7 +175,7 @@ class Biblioteca {
     this.andamento = { tipo: 'parado' };
     const id = i => novo[i] ?? i, chaves = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [id(k), v]));
     // Depois de uma troca, vale o que a pessoa escolher, até a pasta antiga.
-    this.mudar(p => ({ pasta, chave, trocou: true, playlists: p.playlists.map(l => ({ ...l, musicas: [...new Set(l.musicas.map(id))] })), tons: chaves(p.tons), classes: chaves(p.classes), ritmos: chaves(p.ritmos) }));
+    this.mudar(p => ({ pasta, chave, trocou: true, playlists: p.playlists.map(l => ({ ...l, musicas: [...new Set(l.musicas.map(id))] })), tons: chaves(p.tons), classes: chaves(p.classes), ritmos: chaves(p.ritmos), rolagens: chaves(p.rolagens) }));
     this.mostrarNoEndereco();
   }
 

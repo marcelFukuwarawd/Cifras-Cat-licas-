@@ -69,12 +69,12 @@ fun ConteudoPdf(titulo: String, conteudo: Conteudo, semitons: Int, fechar: () ->
         Text("Exportar em PDF", style = MaterialTheme.typography.titleLarge)
         val tom = cifra.tomOriginal?.takeIf { cifra.temAcordes && conteudo.paginas.isEmpty() }?.transpor(semitons)?.nome
         Text(if (tom != null) "Uma folha A4, no tom de $tom" else "Folha A4", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Button({ imprimir(contexto, nome, FolhaA4(contexto, titulo, conteudo, semitons), maxOf(1, conteudo.paginas.size)); fechar() }, Modifier.fillMaxWidth(), enabled = !gravando) { Text("Imprimir") }
+        Button({ imprimir(contexto, nome, maxOf(1, conteudo.paginas.size), FolhaA4(contexto, titulo, conteudo, semitons)::gravar); fechar() }, Modifier.fillMaxWidth(), enabled = !gravando) { Text("Imprimir") }
         OutlinedButton({ salvar.launch(nome) }, Modifier.fillMaxWidth(), enabled = !gravando) { Text(if (gravando) "Salvando" else "Salvar o arquivo") }
     }
 }
 
-private fun imprimir(contexto: Context, nome: String, folha: FolhaA4, paginas: Int) {
+internal fun imprimir(contexto: Context, nome: String, paginas: Int, gravar: (java.io.OutputStream) -> Unit) {
     val servico = contexto.getSystemService(PrintManager::class.java)
     val adaptador = object : PrintDocumentAdapter() {
         override fun onLayout(antes: PrintAttributes?, depois: PrintAttributes, cancelar: CancellationSignal, retorno: LayoutResultCallback, extras: Bundle?) {
@@ -84,7 +84,7 @@ private fun imprimir(contexto: Context, nome: String, folha: FolhaA4, paginas: I
 
         override fun onWrite(faixas: Array<out PageRange>, destino: ParcelFileDescriptor, cancelar: CancellationSignal, retorno: WriteResultCallback) {
             try {
-                ParcelFileDescriptor.AutoCloseOutputStream(destino).use(folha::gravar)
+                ParcelFileDescriptor.AutoCloseOutputStream(destino).use(gravar)
                 retorno.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
             } catch (e: Exception) {
                 retorno.onWriteFailed("Não consegui montar a folha.")

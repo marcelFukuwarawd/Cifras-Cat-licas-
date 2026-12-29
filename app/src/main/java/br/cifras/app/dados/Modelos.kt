@@ -37,6 +37,9 @@ data class Ritmo(val compasso: Compasso, val andamento: Int = compasso.andamento
     companion object { const val MAIS_LENTO = 32; const val MAIS_RAPIDO = 200 }
 }
 
+/** Velocidade da rolagem automática, de 1 a 20. */
+object Rolagem { const val PADRAO = 4; const val MAXIMA = 20 }
+
 /** O que é do usuário (e não do Drive). */
 @Serializable
 data class Pessoal(
@@ -50,6 +53,10 @@ data class Pessoal(
     val timbre: Timbre = Timbre.VIOLAO,
     /** Compasso e velocidade do karaokê escolhidos em cada música. */
     val ritmos: Map<String, Ritmo> = emptyMap(),
+    /** Mostra as músicas sem as cifras, para quem só canta. Vale para todas, até desligar. */
+    val soLetra: Boolean = false,
+    /** Velocidade da rolagem automática escolhida em cada música. */
+    val rolagens: Map<String, Int> = emptyMap(),
     /** Já passou para a pasta nova; não troca de novo se a pessoa escolher a antiga. */
     val trocou: Boolean = false,
 )
@@ -60,7 +67,7 @@ fun Pessoal.trocar(trocas: Map<String, String>): Pessoal {
     return copy(
         pasta = pasta?.let(::novo), trocou = true,
         playlists = playlists.map { p -> p.copy(musicas = p.musicas.map(::novo)) },
-        tons = tons.mapKeys { novo(it.key) }, classes = classes.mapKeys { novo(it.key) }, ritmos = ritmos.mapKeys { novo(it.key) },
+        tons = tons.mapKeys { novo(it.key) }, classes = classes.mapKeys { novo(it.key) }, ritmos = ritmos.mapKeys { novo(it.key) }, rolagens = rolagens.mapKeys { novo(it.key) },
     )
 }
 

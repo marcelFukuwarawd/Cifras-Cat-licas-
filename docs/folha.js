@@ -2,8 +2,8 @@
 // título azul entre duas linhas, letra preta e cifras em vermelho escuro, diminuindo a letra até caber.
 import { larguraArial, palavrasDoTexto, tomNoTitulo, tomTransposto, transpor } from './nucleo/CifrasCatolicas-web.mjs';
 
-const LARGURA = 595, ALTURA = 842, MARGEM = 56, TOPO = 58, INICIO = TOPO + 54, FIM = ALTURA - 42, UTIL = LARGURA - MARGEM * 2, VAO = 22;
-const MAIOR = 12, CONFORTAVEL = 9, MENOR = 4;
+const LARGURA = 595, ALTURA = 842, MARGEM = 56, TOPO = 58, FIM = ALTURA - 42, UTIL = LARGURA - MARGEM * 2, VAO = 22;
+const MAIOR = 12, MAIOR_SO_LETRA = 16, CONFORTAVEL = 9, MENOR = 4;
 const PRETO = '#000000', VERMELHO = '#990000', AZUL = '#3d85c6', LINHA_AZUL = '#3c78d8';
 
 const medir = (t, e) => e.mono ? t.length * 0.6 * e.corpo : larguraArial(t, e.corpo);
@@ -15,18 +15,22 @@ function tituloNoTom(titulo, c, semitons) {
   const novo = novoTom(c, semitons);
   return novo && tomNoTitulo(titulo) ? titulo.replace(/\(\s*[A-G][#b♯♭]?m?\s*\)/, () => `(${novo})`) : titulo;
 }
+export const nomeSeguro = nome => nome.replace(/[\\/:*?"<>|]/g, '-') + '.pdf';
 export function nomeDoArquivo(titulo, c, semitons) {
   const tom = tomNoTitulo(titulo) ? null : novoTom(c, semitons);
-  return (tituloNoTom(titulo, c, semitons) + (tom ? ` - tom ${tom}` : '')).replace(/[\\/:*?"<>|]/g, '-') + '.pdf';
+  return nomeSeguro(tituloNoTom(titulo, c, semitons) + (tom ? ` - tom ${tom}` : ''));
 }
 
 /** Tudo o que vai na folha: textos { t, x, y, corpo, cor, negrito, italico, mono } e traços { x1, x2, y }. */
-function compor(tituloOriginal, c, semitons) {
+function compor(tituloOriginal, c, semitons, soLetra) {
   const bemol = c.tom ? tomTransposto(c.tom.indice, c.tom.menor, semitons).bemol : semitons < 0;
   const mudar = a => transpor(a, semitons, bemol);
-  let linhas = c.linhas.filter(l => !l.repetida); // o refrão que o app repete na tela continua como "(Refrão)" no papel
+  let linhas = (soLetra ? c.linhasSoLetra() : c.linhas).filter(l => l && !l.repetida && l.tipo !== 'AUTOR'); // o refrão que o app repete na tela continua como "(Refrão)" no papel
   const momento = linhas[0]?.tipo === 'NOTA' ? linhas.shift() : null;
   while (linhas[0]?.tipo === 'VAZIA') linhas.shift();
+
+  // O autor fica pequeno, à direita, logo abaixo do título, como nas folhas da pasta
+  const autor = c.linhas.find(l => l.tipo === 'AUTOR')?.texto, INICIO = TOPO + 54 + (autor ? 12 : 0);
 
   /** Cada acorde começa exatamente sobre a sua sílaba; a letra só se afasta se dois acordes fossem se encostar. */
   function verso(palavras, temAcordes, letra, acorde, linha, max) {
@@ -111,7 +115,7 @@ function compor(tituloOriginal, c, semitons) {
   // Prefere uma coluna sem quebrar versos; se a letra ficar miúda, tenta quebrar versos ou usar duas colunas.
   let melhor = null;
   for (const [colunas, quebra] of [[1, false], [2, false], [1, true], [2, true]]) {
-    for (let t = MAIOR; t >= MENOR && t > (melhor?.corpo ?? 0); t -= 0.25) {
+    for (let t = soLetra ? MAIOR_SO_LETRA : MAIOR; t >= MENOR && t > (melhor?.corpo ?? 0); t -= 0.25) {
       const a = tentar(t, colunas, quebra);
       if (a) { melhor = a; break; }
     }
@@ -123,6 +127,11 @@ function compor(tituloOriginal, c, semitons) {
   while (medir(titulo, nome) > UTIL) nome.corpo -= 0.5;
   const textos = [{ ...nome, t: titulo, x: (LARGURA - medir(titulo, nome)) / 2, y: TOPO + 24 }];
   if (momento) textos.push({ t: momento.texto, x: MARGEM, y: TOPO - 8, corpo: 10, cor: PRETO });
+  if (autor) {
+    const por = { corpo: 10, cor: PRETO };
+    while (medir(autor, por) > UTIL) por.corpo -= 0.5;
+    textos.push({ ...por, t: autor, x: LARGURA - MARGEM - medir(autor, por), y: TOPO + 50 });
+  }
   const largura = (UTIL - VAO * (melhor.colunas.length - 1)) / melhor.colunas.length;
   melhor.colunas.forEach((coluna, i) => {
     let y = INICIO;
@@ -141,7 +150,7 @@ export function fichas(l) {
   return saida;
 }
 
-export const folhaDe = (titulo, conteudo, semitons) => conteudo.paginas.length ? { paginas: conteudo.paginas } : compor(titulo, conteudo.cifra, semitons);
+export const folhaDe = (titulo, conteudo, semitons, soLetra = false) => conteudo.paginas.length ? { paginas: conteudo.paginas } : compor(titulo, conteudo.cifra, semitons, soLetra);
 
 // ---- Impressão: a folha desenhada em SVG ----
 const xml = t => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
@@ -161,7 +170,8 @@ function hexa(t) {
 }
 const cor = c => [1, 3, 5].map(i => (parseInt(c.slice(i, i + 2), 16) / 255).toFixed(3)).join(' ');
 
-export function gravarPdf(f, titulo) {
+/** Um PDF só, com as folhas na ordem. */
+export function gravarPdf(folhas, titulo) {
   const objetos = [], imagens = [];
   const novo = (dic, dados) => { objetos.push([dic, dados]); return objetos.length; };
   const info = hexa(titulo);
@@ -174,7 +184,8 @@ export function gravarPdf(f, titulo) {
     const c = novo(`<< /Length ${desenho.length} >>`, desenho);
     paginas.push(novo(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${LARGURA} ${ALTURA}] /Resources ${recursos} 0 R /Contents ${c} 0 R >>`));
   };
-  if (f.paginas) f.paginas.forEach((p, i) => {
+  for (const f of folhas) if (f.paginas) f.paginas.forEach(p => {
+    const i = imagens.length;
     const bytes = atob(p.url.split(',')[1]);
     imagens.push(`/I${i} ${novo(`<< /Type /XObject /Subtype /Image /Width ${p.largura} /Height ${p.altura} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>`, bytes)} 0 R`);
     const e = Math.min(LARGURA / p.largura, ALTURA / p.altura), w = p.largura * e, h = p.altura * e;

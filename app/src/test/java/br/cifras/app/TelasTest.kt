@@ -521,4 +521,120 @@ class TelasTest {
             for (m in amostra) println("REAL ${m.formato} ${m.nome}: " + runCatching { "${b.abrir(m).cifra.linhas.size} linhas" }.getOrElse { it.toString() })
         }
     }
+
+    private val idA = "aaaaaaaaaaaa"; private val idB = "bbbbbbbbbbbb"
+    private fun duas() = mutableMapOf(idA to ("Luz da Estrela (D).txt" to CANTO), idB to ("Ação de Graças.txt" to "C   G\nObrigado, Senhor\n"))
+
+    @Test fun soALetraValeParaTodas() {
+        comDrive(duas()) { b ->
+            runBlocking { b.conectar("PASTA") }
+            tela.setContent { Tema { androidx.compose.material3.Surface { Navegacao(b) } } }
+            tela.waitUntil(5000) { tela.onAllNodesWithText("Ação de Graças").fetchSemanticsNodes().isNotEmpty() }
+            tela.onNodeWithText("Só a letra").performClick(); tela.waitForIdle(); foto("40-chave")
+            assertTrue(b.pessoal.value.soLetra)
+            tela.onNodeWithText("Ação de Graças").performClick()
+            tela.waitUntil(5000) { tela.onAllNodesWithText("Só a letra, sem cifras").fetchSemanticsNodes().isNotEmpty() }
+            tela.onNodeWithText("Só a letra, sem cifras").assertIsDisplayed()
+            tela.onNodeWithContentDescription("Voltar").performClick(); tela.waitForIdle()
+            tela.onNodeWithText("Luz da Estrela (D)").performClick()
+            tela.waitUntil(5000) { tela.onAllNodesWithText("Só a letra, sem cifras").fetchSemanticsNodes().isNotEmpty() }; foto("41-so-letra")
+            tela.onAllNodes(androidx.compose.ui.test.hasContentDescription("Nosso barco sobre o mar"))[0].assertIsDisplayed()
+            assertEquals(0, tela.onAllNodesWithText("A7", useUnmergedTree = true).fetchSemanticsNodes().size)
+        }
+    }
+
+    @Test fun rolagemAutomatica() {
+        val longa = (1..60).joinToString("\n") { "C      G\nVerso numero $it da letra" }
+        comDrive(mutableMapOf(idA to ("Longa.txt" to longa))) { b ->
+            runBlocking { b.conectar("PASTA") }
+            tela.setContent { Tema { androidx.compose.material3.Surface { br.cifras.app.ui.TelaMusica(b, idA, null, {}) {} } } }
+            tela.waitUntil(5000) { tela.onAllNodesWithText("Rolagem").fetchSemanticsNodes().isNotEmpty() }
+            tela.onNodeWithText("Rolagem").performClick(); tela.waitForIdle()
+            repeat(3) { tela.onNodeWithContentDescription("Mais rápido").performClick(); tela.waitForIdle() }
+            assertEquals(7, b.pessoal.value.rolagens[idA]); foto("42-rolagem")
+            tela.mainClock.autoAdvance = false
+            tela.onNodeWithText("Iniciar").performClick(); tela.mainClock.advanceTimeBy(300)
+            tela.onNodeWithText("Parar").assertIsDisplayed()
+            fun primeiro() = tela.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("rolagem") { androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange in it.config }).fetchSemanticsNodes().first().config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange].value()
+            val antes = primeiro(); tela.mainClock.advanceTimeBy(20_000); assertTrue(primeiro() > antes)
+            b.mudar { it.copy(rolagens = mapOf(idA to 20)) }
+            tela.mainClock.advanceTimeBy(150_000) // chega ao fim e desliga sozinha
+            tela.onNodeWithText("Iniciar").assertIsDisplayed()
+            tela.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test fun mandarEReceberPlaylist() {
+        val app = ApplicationProvider.getApplicationContext<CifrasApp>()
+        comDrive(duas()) { b ->
+            runBlocking { b.conectar("PASTA") }
+            val id = b.criarPlaylist("Missa"); b.mudarPlaylist(id) { it.copy(musicas = listOf(idB, idA)) }
+            b.mudar { it.copy(tons = mapOf(idA to 2)) }
+            var chegou by androidx.compose.runtime.mutableStateOf<br.cifras.nucleo.Convite?>(null)
+            tela.setContent { Tema { androidx.compose.material3.Surface { Navegacao(b, chegou) { chegou = null } } } }
+            tela.onNodeWithText("Playlists").performClick(); tela.waitForIdle(); foto("43-playlists")
+            tela.onNodeWithText("Missa").performClick(); tela.waitForIdle()
+            tela.onNodeWithContentDescription("Opções da playlist").performClick(); tela.waitForIdle()
+            tela.onNodeWithText("Enviar pelo WhatsApp").performClick(); tela.waitForIdle()
+            val i = org.robolectric.Shadows.shadowOf(app).nextStartedActivity
+            assertEquals("com.whatsapp", i.`package`)
+            val texto = i.getStringExtra(android.content.Intent.EXTRA_TEXT)!!
+            assertTrue(texto, "1. Ação de Graças\n2. Luz da Estrela (E)" in texto)
+
+            // Quem recebe: outro tom e sem a playlist
+            b.mudar { it.copy(playlists = emptyList(), tons = mapOf(idB to 1)) }
+            tela.waitForIdle()
+            val c = br.cifras.nucleo.Convite.ler(texto)!!
+            tela.runOnIdle { chegou = c.copy(musicas = c.musicas + ("naoexiste123" to 0)) }; tela.waitForIdle()
+            tela.onNodeWithText("1 música não está na sua pasta e fica de fora.").assertIsDisplayed()
+            tela.onNodeWithText("Adicionar").performClick(); tela.waitForIdle()
+            val p = b.pessoal.value
+            assertEquals(listOf("Missa" to listOf(idB, idA)), p.playlists.map { it.nome to it.musicas }); assertEquals(mapOf(idA to 2), p.tons); assertNull(chegou)
+            b.receber(c); assertEquals("Missa (2)", b.pessoal.value.playlists.last().nome)
+        }
+    }
+
+    @Test fun colarAMensagem() {
+        val area = ApplicationProvider.getApplicationContext<CifrasApp>().getSystemService(android.content.ClipboardManager::class.java)
+        var veio: br.cifras.nucleo.Convite? = null
+        tela.setContent { Tema { androidx.compose.material3.Surface { br.cifras.app.ui.ConteudoColar { veio = it } } } }
+        area.setPrimaryClip(android.content.ClipData.newPlainText("", "bom dia")); tela.onNodeWithText("Colar a mensagem").performClick(); tela.waitForIdle(); foto("46-colar")
+        tela.onNodeWithText("Não achei uma playlist no que foi copiado. Copie a mensagem inteira e tente de novo.").assertIsDisplayed(); assertNull(veio)
+        val c = br.cifras.nucleo.Convite("Ensaio", listOf(idA to -1))
+        area.setPrimaryClip(android.content.ClipData.newPlainText("", c.mensagem { "x" })); tela.onNodeWithText("Colar a mensagem").performClick(); tela.waitForIdle()
+        assertEquals(c, veio)
+    }
+
+    @Test fun abrePeloLink() {
+        val link = br.cifras.nucleo.Convite("Vigília", listOf(idA to 0)).link()
+        val app = ApplicationProvider.getApplicationContext<CifrasApp>()
+        for (u in listOf(link, "cifras://receber?" + link.substringAfter('#'))) {
+            val i = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u)).addCategory(android.content.Intent.CATEGORY_BROWSABLE)
+            assertEquals(MainActivity::class.java.name, app.packageManager.queryIntentActivities(i, 0).first { it.activityInfo.packageName == app.packageName }.activityInfo.name)
+            assertEquals("Vigília", br.cifras.nucleo.Convite.ler(i.dataString!!)!!.nome)
+        }
+    }
+
+    @Test fun folheto() {
+        val app = ApplicationProvider.getApplicationContext<CifrasApp>()
+        comDrive(duas()) { b ->
+            runBlocking { b.conectar("PASTA") }
+            val ms = b.musicas.value.sortedBy { it.id } + br.cifras.app.dados.Musica("sumiu", "Sumiu.txt", br.cifras.app.dados.Formato.TEXTO, 0)
+            tela.setContent { Tema { androidx.compose.material3.Surface { br.cifras.app.ui.ConteudoFolheto(b, "Missa: 10h", ms, mapOf(idA to 2)) {} } } }
+            tela.waitUntil(8000) { tela.onAllNodesWithText("2 folhas A4, na ordem e nos tons da playlist").fetchSemanticsNodes().isNotEmpty() }; foto("47-folheto")
+            tela.onNodeWithText("Não consegui abrir e vão ficar de fora: Sumiu.").assertIsDisplayed()
+            // O simulador não grava PDF: aqui confere só a entrega do arquivo ao outro aplicativo
+            val onde = br.cifras.app.dados.Folheto.oferecer(app, "Missa- 10h.pdf", ByteArray(900) { 7 })
+            assertEquals("application/pdf", app.contentResolver.getType(onde))
+            app.contentResolver.query(onde, null, null, null, null)!!.use { it.moveToFirst(); assertEquals("Missa- 10h.pdf", it.getString(0)); assertTrue(it.getInt(1) > 500) }
+            // Nada com letra fica gravado
+            for (pasta in listOf(app.filesDir, app.cacheDir)) pasta.walk().filter { it.isFile && it.extension != "ttf" && it.length() < 5_000_000 }.forEach { f -> assertTrue(f.path, "Nosso barco" !in f.readText(Charsets.ISO_8859_1) && !f.name.endsWith("pdf")) }
+            // As duas folhas, com e sem as cifras
+            for (so in listOf(false, true)) {
+                val folhas = ms.take(2).map { m -> br.cifras.app.dados.FolhaA4(app, m.titulo, runBlocking { b.abrir(m) }, if (m.id == idA) 2 else 0, so) }
+                val pasta = System.getenv("FOTOS")
+                if (pasta != null) folhas.forEachIndexed { n, f -> val x = Bitmap.createBitmap(595, 842, Bitmap.Config.ARGB_8888); android.graphics.Canvas(x).apply { drawColor(-1); f.desenhar(this) }; File(pasta, "48-$so-$n.png").outputStream().use { x.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            }
+        }
+    }
 }

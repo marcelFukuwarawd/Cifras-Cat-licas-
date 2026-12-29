@@ -1,5 +1,11 @@
 package br.cifras.app.ui
 
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
+import br.cifras.nucleo.Convite
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -87,12 +93,14 @@ import br.cifras.app.dados.Pessoal
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TelaInicio(biblioteca: Biblioteca, abrirMusica: (String) -> Unit, abrirPlaylist: (String) -> Unit, conectar: () -> Unit, abrirMissa: (java.time.LocalDate) -> Unit = {}) {
+fun TelaInicio(biblioteca: Biblioteca, abrirMusica: (String) -> Unit, abrirPlaylist: (String) -> Unit, conectar: () -> Unit, abrirMissa: (java.time.LocalDate) -> Unit = {}, receber: (Convite) -> Unit = {}) {
     val musicas by biblioteca.musicas.collectAsStateWithLifecycle()
     val pessoal by biblioteca.pessoal.collectAsStateWithLifecycle()
     val andamento by biblioteca.andamento.collectAsStateWithLifecycle()
     var aba by rememberSaveable { mutableIntStateOf(0) }
     var criando by remember { mutableStateOf(false) }
+    var colando by remember { mutableStateOf(false) }
+    val soLetra: @Composable (String) -> Unit = { LinhaSoLetra(it, pessoal.soLetra) { v -> biblioteca.mudar { p -> p.copy(soLetra = v) } } }
     var menu by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -138,14 +146,15 @@ fun TelaInicio(biblioteca: Biblioteca, abrirMusica: (String) -> Unit, abrirPlayl
             Avisos(andamento, biblioteca::dispensarAviso)
             when {
                 aba == 2 -> CalendarioDaLiturgia(biblioteca.calendario, abrirMissa)
-                aba == 1 -> ListaPlaylists(pessoal, musicas.map { it.id }.toSet(), abrirPlaylist)
+                aba == 1 -> ListaPlaylists(pessoal, musicas.map { it.id }.toSet(), soLetra, { colando = true }, abrirPlaylist)
                 pessoal.pasta == null -> Vazio(
                     R.drawable.ic_nota, "Escolha sua pasta", "Cole o link da pasta do Google Drive onde estão as músicas. É uma vez só, e as letras são lidas direto de lá.", Modifier.weight(1f),
                 ) { Button(conectar) { Text("Colar link da pasta") } }
-                else -> ListaMusicas(musicas, remember(musicas, pessoal.classes) { classesDe(musicas, pessoal.classes) }, biblioteca::classificar, andamento, biblioteca::atualizarEmSegundoPlano, abrirMusica)
+                else -> ListaMusicas(musicas, remember(musicas, pessoal.classes) { classesDe(musicas, pessoal.classes) }, biblioteca::classificar, andamento, biblioteca::atualizarEmSegundoPlano, soLetra, abrirMusica)
             }
         }
     }
+    if (colando) FolhaColar({ colando = false; receber(it) }) { colando = false }
     if (criando) DialogoNome("Nova playlist", "", "Criar", { criando = false }) { criando = false; abrirPlaylist(biblioteca.criarPlaylist(it)) }
 }
 
@@ -181,7 +190,7 @@ fun CampoBusca(texto: String, aoMudar: (String) -> Unit, modifier: Modifier = Mo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ListaMusicas(musicas: List<Musica>, classes: Map<String, Set<Classe>>, classificar: (String, Classe) -> Unit, andamento: Andamento, atualizar: () -> Unit, abrir: (String) -> Unit) {
+private fun ListaMusicas(musicas: List<Musica>, classes: Map<String, Set<Classe>>, classificar: (String, Classe) -> Unit, andamento: Andamento, atualizar: () -> Unit, soLetra: @Composable (String) -> Unit, abrir: (String) -> Unit) {
     var busca by rememberSaveable { mutableStateOf("") }
     var letra by rememberSaveable { mutableStateOf<Char?>(null) }
     var classe by rememberSaveable { mutableStateOf<Classe?>(null) }
@@ -210,9 +219,7 @@ private fun ListaMusicas(musicas: List<Musica>, classes: Map<String, Set<Classe>
     }
     PullToRefreshBox(andamento == Andamento.Atualizando, atualizar, Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), rolagem, contentPadding = PaddingValues(bottom = 16.dp)) {
-            item {
-                Text(contar(lista.size, "música", "músicas"), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyLarge, letterSpacing = 0.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            item { soLetra(contar(lista.size, "música", "músicas")) }
             if (lista.isEmpty() && musicas.isNotEmpty()) item {
                 Vazio(R.drawable.ic_filtro, "Nada encontrado", if (classe != null && classes.values.none { classe in it }) "Nenhuma música classificada como ${classe?.rotulo} ainda. Segure o dedo em uma música da lista para classificar." else "Tente outra palavra ou limpe os filtros.") {
                     TextButton({ busca = ""; letra = null; classe = null; ajustes = Filtro(); filtroGuardado = ajustes }) { Text("Limpar tudo") }
@@ -268,11 +275,13 @@ private fun FolhaFiltros(f: Filtro, mudar: (Filtro) -> Unit, fechar: () -> Unit)
 }
 
 @Composable
-private fun ListaPlaylists(pessoal: Pessoal, existentes: Set<String>, abrir: (String) -> Unit) {
+private fun ListaPlaylists(pessoal: Pessoal, existentes: Set<String>, soLetra: @Composable (String) -> Unit, receber: () -> Unit, abrir: (String) -> Unit) {
+    val botao = @Composable { OutlinedButton(receber) { Text("Receber playlist do WhatsApp") } }
     if (pessoal.playlists.isEmpty()) {
-        Vazio(R.drawable.ic_playlist, "Nenhuma playlist ainda", "Monte o repertório da missa ou do ensaio e toque uma música depois da outra.", Modifier.fillMaxSize())
+        Vazio(R.drawable.ic_playlist, "Nenhuma playlist ainda", "Monte o repertório da missa ou do ensaio e toque uma música depois da outra.", Modifier.fillMaxSize()) { botao() }
         return
     }
+    soLetra(contar(pessoal.playlists.size, "playlist", "playlists"))
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items(pessoal.playlists, { it.id }) { p ->
             Surface(Modifier.fillMaxWidth().clickable { abrir(p.id) }, RoundedCornerShape(16.dp), MaterialTheme.colorScheme.surfaceContainer) {
@@ -284,6 +293,19 @@ private fun ListaPlaylists(pessoal: Pessoal, existentes: Set<String>, abrir: (St
                     }
                 }
             }
+        }
+        item { botao() }
+    }
+}
+
+/** Fica na tela inicial, e não dentro da música, para ligar uma vez só e valer para todas. */
+@Composable
+private fun LinhaSoLetra(texto: String, ligado: Boolean, mudar: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(texto, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, letterSpacing = 0.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.toggleable(ligado, role = Role.Switch, onValueChange = mudar).heightIn(min = 48.dp).padding(horizontal = 4.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            Text("Só a letra", style = MaterialTheme.typography.bodyLarge, letterSpacing = 0.sp)
+            Switch(ligado, null)
         }
     }
 }

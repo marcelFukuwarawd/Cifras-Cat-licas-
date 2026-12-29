@@ -1,5 +1,10 @@
 package br.cifras.app
 
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.runtime.remember
+import br.cifras.app.ui.DialogoConvite
+import br.cifras.nucleo.Convite
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -31,11 +36,27 @@ import br.cifras.app.ui.Tema
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
+    /** Playlist que chegou pelo link e espera a confirmação. */
+    private var recebida by mutableStateOf<Convite?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val app = application as CifrasApp
-        setContent { Tema { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Navegacao(app.biblioteca) } } }
+        setContent { Tema { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Navegacao(app.biblioteca, recebida) { recebida = null } } } }
+        if (savedInstanceState == null) lerLink(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        lerLink(intent)
+    }
+
+    private fun lerLink(i: Intent) {
+        // Aberto pela lista de recentes, o Android entrega de novo o link antigo
+        if (i.action != Intent.ACTION_VIEW || i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        recebida = Convite.ler(i.dataString.orEmpty())
+        if (recebida == null) Toast.makeText(this, "Este link não traz uma playlist.", Toast.LENGTH_LONG).show()
     }
 }
 
@@ -44,9 +65,10 @@ private const val CONECTAR = "conectar"
 
 /** Pilha de telas: "inicio", "conectar", "playlist:<id>", "missa:<data>", "musica:<id>" ou "musica:<id>:<playlist>". */
 @Composable
-fun Navegacao(biblioteca: Biblioteca) {
+fun Navegacao(biblioteca: Biblioteca, recebida: Convite? = null, tratada: () -> Unit = {}) {
     var pilha by rememberSaveable { mutableStateOf(listOf(INICIO)) }
     val pessoal by biblioteca.pessoal.collectAsStateWithLifecycle()
+    var colada by remember { mutableStateOf<Convite?>(null) }
     val ciclo = LocalLifecycleOwner.current
 
     // Com o app aberto, confere a pasta do Drive ao entrar e a cada 5 minutos.
@@ -70,7 +92,13 @@ fun Navegacao(biblioteca: Biblioteca) {
             "musica" -> key(partes[1]) {
                 TelaMusica(biblioteca, partes[1], partes.getOrNull(2), voltar) { outra -> pilha = pilha.dropLast(1) + "musica:$outra:${partes[2]}" }
             }
-            else -> TelaInicio(biblioteca, { abrir("musica:$it") }, { abrir("playlist:$it") }, { abrir(CONECTAR) }) { abrir("missa:$it") }
+            else -> TelaInicio(biblioteca, { abrir("musica:$it") }, { abrir("playlist:$it") }, { abrir(CONECTAR) }, { abrir("missa:$it") }) { colada = it }
         }
+    }
+
+    (recebida ?: colada)?.let { c ->
+        val musicas by biblioteca.musicas.collectAsStateWithLifecycle()
+        val fechar = { colada = null; tratada() }
+        DialogoConvite(c, musicas, { fechar(); pilha = listOf(INICIO, "playlist:" + biblioteca.receber(c)) }, fechar)
     }
 }

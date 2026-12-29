@@ -1,5 +1,6 @@
 package br.cifras.app.dados
 
+import br.cifras.nucleo.Convite
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -95,6 +96,18 @@ class Biblioteca(private val contexto: Context, private val drive: Drive = Drive
         val p = Playlist(UUID.randomUUID().toString(), nome.trim(), listOfNotNull(comMusica))
         mudar { it.copy(playlists = it.playlists + p) }
         return p.id
+    }
+
+    /** Guarda como playlist nova a que outra pessoa mandou, com os tons dela, e devolve o código. Músicas que não estão na pasta ficam de fora. */
+    fun receber(c: Convite): String {
+        val tem = _musicas.value.map { it.id }.toSet()
+        val dela = c.musicas.filter { it.first in tem }
+        val nomes = pessoal.value.playlists.map { it.nome }
+        val nome = if (c.nome !in nomes) c.nome else generateSequence(2) { it + 1 }.map { "${c.nome} ($it)" }.first { it !in nomes }
+        val id = criarPlaylist(nome)
+        mudar { p -> p.copy(tons = p.tons - dela.map { it.first }.toSet() + dela.filter { it.second != 0 }) }
+        mudarPlaylist(id) { it.copy(musicas = dela.map { m -> m.first }) }
+        return id
     }
 
     fun mudarPlaylist(id: String, alteracao: (Playlist) -> Playlist) =

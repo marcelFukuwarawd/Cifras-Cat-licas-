@@ -1,5 +1,6 @@
 package br.cifras.app.dados
 
+import br.cifras.nucleo.soLetra
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -18,7 +19,7 @@ import java.io.OutputStream
  * A música em uma folha A4, com a diagramação das folhas da pasta: título azul entre duas linhas,
  * letra preta e cifras em vermelho escuro. O corpo da letra diminui até tudo caber na página.
  */
-class FolhaA4(contexto: Context, tituloOriginal: String, private val conteudo: Conteudo, private val semitons: Int) {
+class FolhaA4(contexto: Context, tituloOriginal: String, private val conteudo: Conteudo, private val semitons: Int, soLetra: Boolean = false) {
     private class Texto(val t: String, val x: Float, val y: Float, val estilo: Paint)
     private class Bloco(val altura: Float, val largura: Float, val textos: List<Texto>, val vazio: Boolean = false)
     private class Arranjo(val corpo: Float, val colunas: List<List<Bloco>>)
@@ -30,35 +31,30 @@ class FolhaA4(contexto: Context, tituloOriginal: String, private val conteudo: C
     private val bemol = cifra.tomOriginal?.transpor(semitons)?.usaBemol ?: (semitons < 0)
 
     /** Só o que está no arquivo: o refrão que o app repete na tela continua como "(Refrão)" no papel. */
-    private val linhas = cifra.linhas.filter { !it.repetida && it.tipo != TipoLinha.AUTOR }
+    private val linhas = (if (soLetra) cifra.soLetra() else cifra).linhas.filter { !it.repetida && it.tipo != TipoLinha.AUTOR }
 
     /** O autor fica pequeno, à direita, logo abaixo do título, como nas folhas da pasta. */
     private val autor = cifra.linhas.firstOrNull { it.tipo == TipoLinha.AUTOR }?.texto
+    private val maior = if (soLetra) MAIOR_SO_LETRA else MAIOR
     private val inicio = if (autor == null) INICIO else INICIO + 12f
 
     /** "Comunhão", "Entrada": o momento da missa fica no alto, à esquerda, antes do título. */
     private val momento = linhas.firstOrNull()?.takeIf { it.tipo == TipoLinha.NOTA }
     private val arranjo by lazy { arrumar(linhas.drop(if (momento != null) 1 else 0).dropWhile { it.tipo == TipoLinha.VAZIA }) }
 
-    fun gravar(saida: OutputStream) {
-        val pdf = PdfDocument()
-        try {
-            fun pagina(n: Int, desenhar: (Canvas) -> Unit) {
-                val p = pdf.startPage(PdfDocument.PageInfo.Builder(LARGURA, ALTURA, n).create())
-                desenhar(p.canvas)
-                pdf.finishPage(p)
-            }
-            if (conteudo.paginas.isEmpty()) pagina(1, ::desenhar)
-            else conteudo.paginas.forEachIndexed { i, b ->
-                pagina(i + 1) { c ->
-                    val e = minOf(LARGURA / b.width.toFloat(), ALTURA / b.height.toFloat())
-                    val x = (LARGURA - b.width * e) / 2
-                    c.drawBitmap(b, null, RectF(x, 0f, x + b.width * e, b.height * e), Paint(Paint.FILTER_BITMAP_FLAG))
-                }
-            }
-            pdf.writeTo(saida)
-        } finally {
-            pdf.close()
+    fun gravar(saida: OutputStream) = gravar(listOf(this), saida)
+
+    private fun por(pdf: PdfDocument) {
+        fun pagina(desenhar: (Canvas) -> Unit) {
+            val p = pdf.startPage(PdfDocument.PageInfo.Builder(LARGURA, ALTURA, pdf.pages.size + 1).create())
+            desenhar(p.canvas)
+            pdf.finishPage(p)
+        }
+        if (conteudo.paginas.isEmpty()) pagina(::desenhar)
+        else for (b in conteudo.paginas) pagina { c ->
+            val e = minOf(LARGURA / b.width.toFloat(), ALTURA / b.height.toFloat())
+            val x = (LARGURA - b.width * e) / 2
+            c.drawBitmap(b, null, RectF(x, 0f, x + b.width * e, b.height * e), Paint(Paint.FILTER_BITMAP_FLAG))
         }
     }
 
@@ -99,7 +95,7 @@ class FolhaA4(contexto: Context, tituloOriginal: String, private val conteudo: C
     private fun arrumar(corpo: List<Linha>): Arranjo {
         var melhor: Arranjo? = null
         for ((colunas, quebra) in listOf(1 to false, 2 to false, 1 to true, 2 to true)) {
-            var tamanho = MAIOR
+            var tamanho = maior
             while (tamanho >= MENOR && tamanho > (melhor?.corpo ?: 0f)) {
                 tentar(corpo, tamanho, colunas, quebra)?.let { melhor = it }
                 if (melhor?.corpo == tamanho) break
@@ -203,6 +199,15 @@ class FolhaA4(contexto: Context, tituloOriginal: String, private val conteudo: C
     private fun mudar(a: String) = Acordes.transpor(a, semitons, bemol)
 
     companion object {
+        /** Um PDF só, com as folhas na ordem. */
+        fun gravar(folhas: List<FolhaA4>, saida: OutputStream) {
+            val pdf = PdfDocument()
+            try { folhas.forEach { it.por(pdf) }; pdf.writeTo(saida) } finally { pdf.close() }
+        }
+
+        /** Tira o que o Android não aceita em nome de arquivo. */
+        fun nomeSeguro(nome: String) = nome.replace(Regex("[\\\\/:*?\"<>|]"), "-") + ".pdf"
+
         /** A4 em pontos. */
         const val LARGURA = 595
         const val ALTURA = 842
@@ -213,6 +218,7 @@ class FolhaA4(contexto: Context, tituloOriginal: String, private val conteudo: C
         private const val UTIL = LARGURA - MARGEM * 2
         private const val VAO = 22f
         private const val MAIOR = 12f
+        private const val MAIOR_SO_LETRA = 16f
         private const val CONFORTAVEL = 9f
         private const val MENOR = 4f
         private const val PRETO = 0xFF000000.toInt()
@@ -233,7 +239,7 @@ class FolhaA4(contexto: Context, tituloOriginal: String, private val conteudo: C
         /** Nome de arquivo com o tom, sem os caracteres que o Android não aceita. */
         fun nomeDoArquivo(titulo: String, cifra: Cifra, semitons: Int): String {
             val tom = novoTom(cifra, semitons).takeIf { tomDoTitulo(titulo) == null }
-            return (tituloNoTom(titulo, cifra, semitons) + (tom?.let { " - tom $it" } ?: "")).replace(Regex("[\\\\/:*?\"<>|]"), "-") + ".pdf"
+            return nomeSeguro(tituloNoTom(titulo, cifra, semitons) + (tom?.let { " - tom $it" } ?: ""))
         }
     }
 }

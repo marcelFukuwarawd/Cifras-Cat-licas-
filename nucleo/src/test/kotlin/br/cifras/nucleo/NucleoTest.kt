@@ -285,4 +285,26 @@ class SeguidorTest {
         assertEquals(ler(' '), ler('\u00A0'))
         assertEquals(listOf(5, 10), ler('\u00A0').linhas.single().acordes.map { it.coluna })
     }
+
+    @Test fun playlistPeloLink() {
+        val a = "1AbC_defGhiJklMnoPqrStuVwx-YzA0123"; val b = "1zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-"
+        for (tom in -5..6) assertEquals(tom, Convite.ler(Convite("x", listOf(a to tom)).link())!!.musicas.single().second)
+        val c = Convite("Missa de Páscoa – 10h", listOf(b to 2, a to 0))
+        val m = c.mensagem { mapOf(a to "Santo", b to "Glória (C)")[it] }
+        assertEquals("*Missa de Páscoa – 10h*\n1. Glória (D)\n2. Santo\n", m.substringBefore("\nToque"))
+        assertEquals(c, Convite.ler(m)); assertEquals(c, Convite.ler("Fulano: $m\n\nenviado hoje."))
+        assertTrue(Regex("https://\\S+#lista=[\\w.-]+[a-l]").matches(c.link()))
+        for (ruim in listOf("", "oi", "https://x/#pasta=abc", "lista=TQ", "lista=TQ.curto", "lista=TQ.<b>", "lista=TQ.$a")) assertEquals(null, Convite.ler(ruim), ruim)
+        assertEquals("Playlist", Convite.ler("lista=.${a}f")!!.nome)
+    }
+
+    @Test fun soLetraTiraAsCifrasSemMudarAsPosicoes() {
+        val c = LeitorCifra.ler("Introdução: \nC  G  Am\n\nC        G\nCanta   a minha voz\n\nSolo\nC G\n\nRefrão\nAm     F\nAleluia, aleluia\n\nE|---0---2---|\nB|---1---3---|\n\nAmém")
+        val l = c.linhasSoLetra()
+        assertEquals(c.linhas.size, l.size)
+        val s = c.soLetra()
+        assertEquals(listOf("Canta a minha voz", "", "Refrão", "Aleluia, aleluia", "", "Amém"), s.linhas.map { it.texto })
+        assertTrue(!s.temAcordes)
+        assertEquals(c.linhas.indexOfFirst { it.texto.startsWith("Aleluia") }, l.indexOfFirst { it?.texto?.startsWith("Aleluia") == true })
+    }
 }

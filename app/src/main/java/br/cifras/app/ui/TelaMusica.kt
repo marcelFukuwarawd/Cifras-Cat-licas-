@@ -1,5 +1,9 @@
 package br.cifras.app.ui
 
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
+import br.cifras.app.dados.Rolagem
+import br.cifras.nucleo.linhasSoLetra
 import br.cifras.app.dados.buscaNoYouTube
 import br.cifras.app.dados.buscaNoYouTubeMusic
 import android.widget.Toast
@@ -184,11 +188,17 @@ fun TelaMusica(biblioteca: Biblioteca, id: String, playlistId: String?, voltar: 
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { tocando = false }
 
+    // Rolagem automática: a letra sobe sozinha, na velocidade escolhida para esta música
+    val velocidade = pessoal.rolagens[id] ?: Rolagem.PADRAO
+    var rolagem by remember(id) { mutableStateOf(false) }
+    var rolando by remember(id) { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { rolando = false }
+
     val permissao = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) ouvindo = true else erroVoz = "Para acompanhar o canto, permita o uso do microfone nas configurações do aplicativo. O som não sai do aparelho."
     }
     val alternarVoz = {
-        tocando = false // o microfone ouviria os acordes
+        rolando = false; tocando = false // o microfone ouviria os acordes
         if (ouvindo) ouvindo = false
         else if (ContextCompat.checkSelfPermission(contexto, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) ouvindo = true
         else permissao.launch(Manifest.permission.RECORD_AUDIO)
@@ -261,13 +271,19 @@ fun TelaMusica(biblioteca: Biblioteca, id: String, playlistId: String?, voltar: 
         },
         bottomBar = {
             if (temTexto) BarraMusica(
-                cifra.tomOriginal.takeIf { cifra.temAcordes }, cifra.temAcordes, semitons, mudarTom, { folhaTom = true },
+                cifra.tomOriginal.takeIf { cifra.temAcordes }, cifra.temAcordes, pessoal.soLetra, semitons, mudarTom, { folhaTom = true },
                 podeOuvir = seguidor.frases.isNotEmpty(), ouvindo, pronto, escutado, alternarVoz,
             ) {
                 AnimatedVisibility(karaoke) {
                     PainelKaraoke(
                         tocando, pessoal.timbre, ritmo, { t -> biblioteca.mudar { it.copy(timbre = t) } }, { r -> biblioteca.mudar { it.copy(ritmos = it.ritmos + (id to r)) } },
-                        alternar = { ouvindo = false; linhaTocada = -1; tocando = !tocando }, fechar = { tocando = false; karaoke = false },
+                        alternar = { ouvindo = false; rolando = false; linhaTocada = -1; tocando = !tocando }, fechar = { tocando = false; karaoke = false },
+                    )
+                }
+                AnimatedVisibility(rolagem) {
+                    PainelRolagem(
+                        rolando, velocidade, { v -> biblioteca.mudar { it.copy(rolagens = it.rolagens + (id to v)) } },
+                        alternar = { ouvindo = false; tocando = false; rolando = !rolando }, fechar = { rolando = false; rolagem = false },
                     )
                 }
             }
@@ -289,7 +305,9 @@ fun TelaMusica(biblioteca: Biblioteca, id: String, playlistId: String?, voltar: 
                     items(conteudo.paginas) { Image(it.asImageBitmap(), "Página da cifra", Modifier.fillMaxWidth().aspectRatio(it.width / it.height.toFloat())) }
                 }
                 cifra.linhas.isEmpty() -> Vazio(R.drawable.ic_nota, "Arquivo sem texto", "Não há texto para mostrar neste arquivo. Confira se ele está em branco no Google Drive.", Modifier.fillMaxSize())
-                else -> FolhaCifra(cifra, semitons, pessoal.tamanhoLetra, if (tocando) linhaTocada else if (ouvindo) linhaAtual else -1, { BotoesDeOuvir(musica.titulo, cifra, if (passos.isEmpty()) null else ({ karaoke = true })) }) { i ->
+                else -> FolhaCifra(cifra, semitons, pessoal.tamanhoLetra, if (tocando) linhaTocada else if (ouvindo) linhaAtual else -1, {
+                    BotoesDeOuvir(musica.titulo, cifra, if (passos.isEmpty()) null else ({ rolando = false; rolagem = false; karaoke = true })) { tocando = false; karaoke = false; rolagem = true }
+                }, pessoal.soLetra, if (rolando) velocidade else 0, { rolando = false }) { i ->
                     if (tocando) acompanhamento.irPara(i)
                     if (ouvindo) { seguidor.irPara(i); linhaAtual = i }
                 }
@@ -318,7 +336,7 @@ fun TelaMusica(biblioteca: Biblioteca, id: String, playlistId: String?, voltar: 
 /** Os do YouTube abrem a busca da música no aplicativo ou, sem ele, no navegador. [karaoke] é null quando não há acordes para tocar. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun BotoesDeOuvir(titulo: String, cifra: Cifra?, karaoke: (() -> Unit)? = null) {
+private fun BotoesDeOuvir(titulo: String, cifra: Cifra?, karaoke: (() -> Unit)? = null, rolagem: (() -> Unit)? = null) {
     val contexto = LocalContext.current
     @Composable fun botao(nome: String, icone: Int, aoTocar: () -> Unit) = TextButton(aoTocar, contentPadding = PaddingValues(horizontal = 8.dp)) {
         Icon(painterResource(icone), null, Modifier.size(20.dp))
@@ -332,12 +350,21 @@ private fun BotoesDeOuvir(titulo: String, cifra: Cifra?, karaoke: (() -> Unit)? 
         botao("YouTube Music", R.drawable.ic_youtube_music) { abrir(buscaNoYouTubeMusic(titulo, cifra)) }
         botao("YouTube", R.drawable.ic_youtube) { abrir(buscaNoYouTube(titulo, cifra)) }
         if (karaoke != null) botao("Karaokê", R.drawable.ic_nota, karaoke)
+        if (rolagem != null) botao("Rolagem", R.drawable.ic_rolagem, rolagem)
     }
 }
 
-/** A cifra em si. Com [atual] >= 0, destaca a linha cantada e rola devagar para mantê-la no terço de cima. */
+/**
+ * A cifra em si. Com [atual] >= 0, destaca a linha cantada e rola devagar para mantê-la no terço de cima.
+ * Com [soLetra], as cifras somem e a letra cresce um pouco. Com [velocidade] > 0, rola sozinha até o fim e chama [aoFim].
+ */
 @Composable
-fun FolhaCifra(cifra: Cifra, semitons: Int, tamanho: Float, atual: Int, topo: @Composable () -> Unit = {}, aoTocar: (Int) -> Unit) {
+fun FolhaCifra(
+    cifra: Cifra, semitons: Int, tamanhoEscolhido: Float, atual: Int, topo: @Composable () -> Unit = {},
+    soLetra: Boolean = false, velocidade: Int = 0, aoFim: () -> Unit = {}, aoTocar: (Int) -> Unit,
+) {
+    val tamanho = if (soLetra) tamanhoEscolhido * 1.2f else tamanhoEscolhido
+    val linhas = remember(cifra, soLetra) { if (soLetra) cifra.linhasSoLetra() else cifra.linhas }
     val rolagem = rememberLazyListState()
     val medidor = rememberTextMeasurer(cacheSize = 0)
     val cores = MaterialTheme.colorScheme
@@ -357,13 +384,29 @@ fun FolhaCifra(cifra: Cifra, semitons: Int, tamanho: Float, atual: Int, topo: @C
         else rolagem.animateScrollToItem(atual, -alvo.toInt())
     }
 
+    val densidade = LocalDensity.current
+    val fim by rememberUpdatedState(aoFim)
+    LaunchedEffect(velocidade, tamanho) {
+        if (velocidade <= 0) return@LaunchedEffect
+        val porSegundo = with(densidade) { (velocidade * 2 * tamanho / 18f).dp.toPx() }
+        var antes = withFrameNanos { it }
+        while (rolagem.canScrollForward) {
+            val agora = withFrameNanos { it }
+            // Enquanto o dedo arrasta a letra, ela espera; depois segue de onde ficou
+            if (!rolagem.isScrollInProgress) rolagem.dispatchRawDelta(porSegundo * minOf(agora - antes, 100_000_000L) / 1e9f)
+            antes = agora
+        }
+        fim()
+    }
+
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val margem = 20.dp
         val largura = with(LocalDensity.current) { (maxWidth - margem * 2).toPx() }
         // Com o acompanhamento ligado sobra espaço no fim, para a última linha também subir.
         LazyColumn(Modifier.fillMaxSize(), rolagem, PaddingValues(top = 8.dp, bottom = if (atual >= 0) maxHeight * 0.6f else 32.dp)) {
-            itemsIndexed(cifra.linhas) { i, l ->
+            itemsIndexed(linhas) { i, l ->
                 if (i == 0) topo()
+                if (l == null) return@itemsIndexed // some no modo só letra
                 val fundo by animateColorAsState(if (i == atual) cores.primaryContainer.copy(alpha = 0.75f) else Color.Transparent, tween(400), label = "destaque")
                 Box(
                     Modifier.fillMaxWidth().padding(horizontal = margem - 8.dp).clip(RoundedCornerShape(8.dp)).background(fundo)
@@ -410,7 +453,7 @@ private fun SoAcordes(l: Linha, transpor: (String) -> String, letra: TextStyle, 
 
 @Composable
 private fun BarraMusica(
-    original: Tom?, temAcordes: Boolean, semitons: Int, mudarTom: (Int) -> Unit, abrirTons: () -> Unit,
+    original: Tom?, temAcordes: Boolean, soLetra: Boolean, semitons: Int, mudarTom: (Int) -> Unit, abrirTons: () -> Unit,
     podeOuvir: Boolean, ouvindo: Boolean, pronto: Boolean, escutado: String, alternarVoz: () -> Unit, painel: @Composable () -> Unit,
 ) {
     val cores = LocalCores.current
@@ -424,7 +467,7 @@ private fun BarraMusica(
                 )
             }
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                if (temAcordes && original != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                if (temAcordes && original != null && !soLetra) Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton({ mudarTom(semitons - 1) }) { Icon(painterResource(R.drawable.ic_menos), "Descer meio tom") }
                     val noOriginal = semitons == 0
                     Column(
@@ -440,7 +483,7 @@ private fun BarraMusica(
                         Icon(Icons.Default.Refresh, "Voltar ao tom original", Modifier.size(18.dp), tint = cores.original)
                         Text(original.nome, Modifier.padding(start = 4.dp), color = cores.original, fontWeight = FontWeight.Bold)
                     }
-                } else Text("Só letra, sem acordes", Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else Text(if (soLetra) "Só a letra, sem cifras" else "Só letra, sem acordes", Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (podeOuvir) Button(
                     alternarVoz, contentPadding = PaddingValues(horizontal = 16.dp),
                     colors = if (ouvindo) ButtonDefaults.buttonColors(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer) else ButtonDefaults.buttonColors(),

@@ -1,5 +1,7 @@
 package br.cifras.app.ui
 
+import androidx.compose.ui.platform.LocalContext
+import br.cifras.nucleo.Convite
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +54,8 @@ fun TelaPlaylist(biblioteca: Biblioteca, id: String, voltar: () -> Unit, abrir: 
     val porId = remember(todas) { todas.associateBy { it.id } }
     val musicas = playlist.musicas.mapNotNull { porId[it] }
     var menu by remember { mutableStateOf(false) }
+    var folheto by remember { mutableStateOf(false) }
+    val contexto = LocalContext.current
     var renomear by remember { mutableStateOf(false) }
     var apagar by remember { mutableStateOf(false) }
     var escolhendo by rememberSaveable { mutableStateOf(false) }
@@ -75,6 +79,13 @@ fun TelaPlaylist(biblioteca: Biblioteca, id: String, voltar: () -> Unit, abrir: 
                     if (!escolhendo) Box {
                         IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Opções da playlist") }
                         DropdownMenu(menu, { menu = false }) {
+                            if (musicas.isNotEmpty()) {
+                                DropdownMenuItem({ Text("Enviar pelo WhatsApp") }, {
+                                    menu = false
+                                    enviarPeloWhatsApp(contexto, Convite(playlist.nome, musicas.map { it.id to (pessoal.tons[it.id] ?: 0) }).mensagem { porId[it]?.titulo })
+                                })
+                                DropdownMenuItem({ Text("Folheto em PDF") }, { menu = false; folheto = true })
+                            }
                             DropdownMenuItem({ Text("Renomear") }, { menu = false; renomear = true })
                             DropdownMenuItem({ Text("Apagar playlist") }, { menu = false; apagar = true })
                         }
@@ -123,6 +134,7 @@ fun TelaPlaylist(biblioteca: Biblioteca, id: String, voltar: () -> Unit, abrir: 
             }
         }
     }
+    if (folheto) FolhaFolheto(biblioteca, playlist.nome, musicas, pessoal.tons) { folheto = false }
     if (renomear) DialogoNome("Renomear playlist", playlist.nome, "Salvar", { renomear = false }) { n -> biblioteca.mudarPlaylist(id) { it.copy(nome = n.trim()) }; renomear = false }
     if (apagar) AlertDialog(
         { apagar = false }, { TextButton({ apagar = false; voltar(); biblioteca.apagarPlaylist(id) }) { Text("Apagar") } },

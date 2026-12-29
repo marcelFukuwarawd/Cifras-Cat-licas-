@@ -14,14 +14,26 @@ private fun tom(t: Tom?): dynamic = t?.let { objeto("indice" to it.indice, "meno
 class CifraLida internal constructor(internal val cifra: Cifra) {
     val temAcordes: Boolean = cifra.temAcordes
     val tom: dynamic = tom(cifra.tomOriginal)
-    val linhas: Array<dynamic> = cifra.linhas.map { l ->
-        objeto(
+    val linhas: Array<dynamic> = paraPagina(cifra.linhas)
+    /** As mesmas, sem as cifras; null nas que somem, para as posições não mudarem. */
+    fun linhasSoLetra(): Array<dynamic> = paraPagina(cifra.linhasSoLetra())
+}
+
+private fun paraPagina(linhas: List<Linha?>): Array<dynamic> = linhas.map { l ->
+        if (l == null) null else objeto(
             "tipo" to l.tipo.name, "texto" to l.texto, "repetida" to l.repetida,
             "acordes" to l.acordes.map { objeto("coluna" to it.coluna, "texto" to it.texto) }.toTypedArray(),
             "palavras" to if (l.tipo == TipoLinha.LETRA) palavrasDaLinha(l) else null,
         )
     }.toTypedArray()
-}
+
+private fun convite(nome: String, ids: Array<String>, tons: Array<Int>) = Convite(nome, ids.toList().zip(tons.toList()))
+/** Mensagem do WhatsApp com a playlist; [titulos] na mesma ordem de [ids]. */
+@JsExport fun mensagemDaPlaylist(nome: String, ids: Array<String>, titulos: Array<String>, tons: Array<Int>): String =
+    ids.zip(titulos).toMap().let { t -> convite(nome, ids, tons).mensagem { t[it] } }
+@JsExport fun linkDaPlaylist(nome: String, ids: Array<String>, tons: Array<Int>): String = convite(nome, ids, tons).link()
+/** { nome, musicas: [{ id, tom }] } ou null. */
+@JsExport fun lerPlaylist(texto: String): dynamic = Convite.ler(texto)?.let { c -> objeto("nome" to c.nome, "musicas" to c.musicas.map { (id, tom) -> objeto("id" to id, "tom" to tom) }.toTypedArray()) }
 
 private fun palavrasDaLinha(l: Linha) = l.palavras().map { p -> p.map { objeto("acorde" to it.acorde, "texto" to it.texto) }.toTypedArray() }.toTypedArray()
 
