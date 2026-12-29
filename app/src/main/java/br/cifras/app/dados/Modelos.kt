@@ -2,6 +2,8 @@ package br.cifras.app.dados
 
 import android.graphics.Bitmap
 import br.cifras.nucleo.Cifra
+import br.cifras.nucleo.Compasso
+import br.cifras.nucleo.Timbre
 import br.cifras.nucleo.chaveAlfabetica
 import br.cifras.nucleo.semAcentos
 import br.cifras.nucleo.tituloDoArquivo
@@ -29,6 +31,12 @@ class Conteudo(val cifra: Cifra, val paginas: List<Bitmap> = emptyList())
 @Serializable
 data class Playlist(val id: String, val nome: String, val musicas: List<String> = emptyList())
 
+/** Como o karaokê toca uma música. [andamento]: tempos por minuto. */
+@Serializable
+data class Ritmo(val compasso: Compasso, val andamento: Int = compasso.andamento) {
+    companion object { const val MAIS_LENTO = 32; const val MAIS_RAPIDO = 200 }
+}
+
 /** O que é do usuário (e não do Drive). */
 @Serializable
 data class Pessoal(
@@ -39,17 +47,20 @@ data class Pessoal(
     /** Classificações que o usuário mudou (vazio: ele tirou todas), pelo código do arquivo no Drive (mudar o nome dele não as perde). */
     val classes: Map<String, Set<Classe>> = emptyMap(),
     val tamanhoLetra: Float = 18f,
+    val timbre: Timbre = Timbre.VIOLAO,
+    /** Compasso e velocidade do karaokê escolhidos em cada música. */
+    val ritmos: Map<String, Ritmo> = emptyMap(),
     /** Já passou para a pasta nova; não troca de novo se a pessoa escolher a antiga. */
     val trocou: Boolean = false,
 )
 
-/** Leva playlists, tons e classificações para as cópias das músicas na pasta nova. */
+/** Leva playlists, tons, ritmos e classificações para as cópias das músicas na pasta nova. */
 fun Pessoal.trocar(trocas: Map<String, String>): Pessoal {
     fun novo(id: String) = trocas[id] ?: id
     return copy(
         pasta = pasta?.let(::novo), trocou = true,
         playlists = playlists.map { p -> p.copy(musicas = p.musicas.map(::novo)) },
-        tons = tons.mapKeys { novo(it.key) }, classes = classes.mapKeys { novo(it.key) },
+        tons = tons.mapKeys { novo(it.key) }, classes = classes.mapKeys { novo(it.key) }, ritmos = ritmos.mapKeys { novo(it.key) },
     )
 }
 

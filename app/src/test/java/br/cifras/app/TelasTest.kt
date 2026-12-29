@@ -31,6 +31,7 @@ import br.cifras.app.ui.FolhaCifra
 import br.cifras.app.ui.Tema
 import br.cifras.nucleo.LeitorCifra
 import br.cifras.nucleo.Tom
+import br.cifras.nucleo.passos
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -376,6 +377,39 @@ class TelasTest {
                 assertEquals(android.content.Intent.ACTION_VIEW, i.action)
                 assertTrue(i.dataString!!, i.dataString!!.startsWith(inicio)); assertEquals(botao == "YouTube", "cat%C3%B3lica" in i.dataString!!)
             }
+        }
+    }
+
+    @Test fun karaoke() {
+        comDrive(mutableMapOf("a" to ("Luz da Estrela (D).txt" to CANTO), "b" to ("So Letra.txt" to "Um canto sem acordes\nPara rezar"))) { b ->
+            runBlocking { b.conectar("PASTA") }
+            var qual by androidx.compose.runtime.mutableStateOf("a")
+            tela.setContent { Tema { androidx.compose.material3.Surface { br.cifras.app.ui.TelaMusica(b, qual, null, {}) {} } } }
+            fun ha(t: String) = tela.onAllNodesWithText(t).fetchSemanticsNodes().isNotEmpty()
+            tela.waitUntil(5000) { ha("original") }
+            tela.onNodeWithText("Karaokê").performClick(); tela.waitForIdle(); foto("31-karaoke")
+            for (t in listOf("Violino", "Violão", "Órgão")) { tela.onNodeWithText(t).performClick(); tela.waitForIdle() }
+            assertEquals(br.cifras.nucleo.Timbre.ORGAO, b.pessoal.value.timbre)
+            tela.onNodeWithText("3/4").performClick(); tela.waitForIdle()
+            tela.onNodeWithContentDescription("Mais rápido").performClick(); tela.waitForIdle()
+            assertEquals(br.cifras.app.dados.Ritmo(br.cifras.nucleo.Compasso.TRES, 100), b.pessoal.value.ritmos["a"])
+            assertEquals(b.pessoal.value, Biblioteca(ApplicationProvider.getApplicationContext<CifrasApp>()).pessoal.value) // fica guardado
+            tela.onNodeWithText("Tocar").performClick(); tela.waitForIdle()
+            tela.waitUntil(20000) { ha("Tocar") } // toca até o fim e para sozinho
+            tela.onNodeWithContentDescription("Fechar o karaokê").performClick(); tela.waitForIdle(); assertTrue(!ha("Compasso"))
+            tela.runOnIdle { qual = "b" }
+            tela.waitUntil(5000) { ha("Só letra, sem acordes") }; assertTrue(!ha("Karaokê")) // sem acordes não há o que tocar
+        }
+    }
+
+    /** A sequência vai para a saída de som inteira e avisa cada linha. */
+    @Test fun acompanhamentoTocaAteOFim() {
+        val c = LeitorCifra.ler(CANTO); val linhas = mutableListOf<Int>()
+        val m = br.cifras.nucleo.Compasso.QUATRO; val passos = c.passos(m)
+        for (t in br.cifras.nucleo.Timbre.entries) {
+            linhas.clear()
+            runBlocking { br.cifras.app.som.Acompanhamento(ApplicationProvider.getApplicationContext<CifrasApp>(), passos, m).apply { timbre = t; tom = 2 }.tocar({ linhas += it }, {}) }
+            assertEquals(passos.map { it.linha }.distinct(), linhas)
         }
     }
 

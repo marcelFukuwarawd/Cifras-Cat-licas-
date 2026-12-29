@@ -78,6 +78,9 @@ object Violao {
         return Notas(raiz, baixo?.let { indiceDaNota(it.groupValues[1]) } ?: raiz, todas - dispensaveis, dispensaveis)
     }
 
+    /** O baixo e todas as notas do acorde, de 0 (C) a 11 (B), ou null se o texto não for um acorde. */
+    internal fun notas(acorde: String): Pair<Int, Set<Int>>? = ler(acorde)?.let { n -> n.baixo to (n.obrigatorias + n.dispensaveis).map { (it + n.raiz) % 12 }.toSet() }
+
     /** As melhores formas do acorde, da pestana do violão para o corpo. Vazia se o texto não for um acorde. */
     fun formas(acorde: String): List<Forma> {
         val n = ler(acorde) ?: return emptyList()

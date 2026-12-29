@@ -7,6 +7,7 @@ Aplicativo Android para ler e tocar as cifras de uma pasta do Google Drive.
 - **Leitura:** Google Docs, PDF, Word (`.doc`/`.docx`), ODT, RTF e TXT. Cada acorde fica sobre a mesma sílaba do arquivo.
 - **Tom:** sobe e desce de meio em meio tom. O tom original aparece em dourado.
 - **Seguir o canto:** reconhece a voz no próprio aparelho e rola a tela até o verso cantado.
+- **Karaokê:** toca os acordes da cifra no compasso e no tom escolhidos, com som de violino, violão ou órgão calculado no aparelho. A cifra não traz o ritmo: a duração de cada acorde vem das sílabas (`Karaoke.kt`), e o compasso e a velocidade se ajustam em cada música. Uma linha "Compasso: 3/4" no arquivo já deixa escolhido.
 - **Playlists** com nome livre.
 
 Arquivos com "terço" no nome ficam de fora.

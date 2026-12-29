@@ -72,6 +72,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -108,9 +109,14 @@ import br.cifras.app.dados.Biblioteca
 import br.cifras.app.dados.rotulos
 import br.cifras.app.dados.Conteudo
 import br.cifras.app.dados.ErroDrive
+import br.cifras.app.dados.Ritmo
+import br.cifras.app.som.Acompanhamento
 import br.cifras.app.voz.Ouvinte
 import br.cifras.nucleo.Acordes
 import br.cifras.nucleo.Cifra
+import br.cifras.nucleo.Compasso
+import br.cifras.nucleo.compassoEscrito
+import br.cifras.nucleo.passos
 import br.cifras.nucleo.Linha
 import br.cifras.nucleo.Seguidor
 import br.cifras.nucleo.TipoLinha
@@ -159,10 +165,30 @@ fun TelaMusica(biblioteca: Biblioteca, id: String, playlistId: String?, voltar: 
     var folhaPlaylists by remember { mutableStateOf(false) }
     var folhaPdf by remember { mutableStateOf(false) }
 
+    // Karaokê: toca os acordes da cifra, no tom escolhido
+    val ritmo = pessoal.ritmos[id] ?: remember(cifra) { Ritmo(cifra.compassoEscrito() ?: Compasso.QUATRO) }
+    val passos = remember(cifra, ritmo.compasso) { if (temTexto) cifra.passos(ritmo.compasso) else emptyList() }
+    var karaoke by remember(id) { mutableStateOf(false) }
+    var tocando by remember(id) { mutableStateOf(false) }
+    var linhaTocada by remember(cifra) { mutableIntStateOf(-1) }
+    var erroSom by remember { mutableStateOf(false) }
+    val acompanhamento = remember(passos) { Acompanhamento(contexto, passos, ritmo.compasso) }
+    SideEffect { acompanhamento.tom = semitons; acompanhamento.timbre = pessoal.timbre; acompanhamento.andamento = ritmo.andamento }
+    LaunchedEffect(tocando, acompanhamento) {
+        if (!tocando) return@LaunchedEffect
+        if (linhaTocada >= 0) acompanhamento.irPara(linhaTocada) // mudou o compasso: segue da mesma linha
+        try {
+            acompanhamento.tocar({ linhaTocada = it }, { tocando = false })
+            tocando = false
+        } catch (e: java.io.IOException) { erroSom = true; tocando = false }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { tocando = false }
+
     val permissao = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) ouvindo = true else erroVoz = "Para acompanhar o canto, permita o uso do microfone nas configurações do aplicativo. O som não sai do aparelho."
     }
     val alternarVoz = {
+        tocando = false // o microfone ouviria os acordes
         if (ouvindo) ouvindo = false
         else if (ContextCompat.checkSelfPermission(contexto, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) ouvindo = true
         else permissao.launch(Manifest.permission.RECORD_AUDIO)
@@ -237,7 +263,14 @@ fun TelaMusica(biblioteca: Biblioteca, id: String, playlistId: String?, voltar: 
             if (temTexto) BarraMusica(
                 cifra.tomOriginal.takeIf { cifra.temAcordes }, cifra.temAcordes, semitons, mudarTom, { folhaTom = true },
                 podeOuvir = seguidor.frases.isNotEmpty(), ouvindo, pronto, escutado, alternarVoz,
-            )
+            ) {
+                AnimatedVisibility(karaoke) {
+                    PainelKaraoke(
+                        tocando, pessoal.timbre, ritmo, { t -> biblioteca.mudar { it.copy(timbre = t) } }, { r -> biblioteca.mudar { it.copy(ritmos = it.ritmos + (id to r)) } },
+                        alternar = { ouvindo = false; linhaTocada = -1; tocando = !tocando }, fechar = { tocando = false; karaoke = false },
+                    )
+                }
+            }
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { borda ->
@@ -252,11 +285,12 @@ fun TelaMusica(biblioteca: Biblioteca, id: String, playlistId: String?, voltar: 
                     (carga?.exceptionOrNull() as? ErroDrive)?.message ?: "A letra é lida direto do Google Drive. Confira a internet e tente de novo.", Modifier.fillMaxSize(),
                 ) { Button({ tentativa++ }) { Text("Tentar de novo") } }
                 conteudo.paginas.isNotEmpty() -> LazyColumn(Modifier.fillMaxSize()) {
-                    item { BotoesYouTube(musica.titulo, null) }
+                    item { BotoesDeOuvir(musica.titulo, null) }
                     items(conteudo.paginas) { Image(it.asImageBitmap(), "Página da cifra", Modifier.fillMaxWidth().aspectRatio(it.width / it.height.toFloat())) }
                 }
                 cifra.linhas.isEmpty() -> Vazio(R.drawable.ic_nota, "Arquivo sem texto", "Não há texto para mostrar neste arquivo. Confira se ele está em branco no Google Drive.", Modifier.fillMaxSize())
-                else -> FolhaCifra(cifra, semitons, pessoal.tamanhoLetra, linhaAtual.takeIf { ouvindo } ?: -1, { BotoesYouTube(musica.titulo, cifra) }) { i ->
+                else -> FolhaCifra(cifra, semitons, pessoal.tamanhoLetra, if (tocando) linhaTocada else if (ouvindo) linhaAtual else -1, { BotoesDeOuvir(musica.titulo, cifra, if (passos.isEmpty()) null else ({ karaoke = true })) }) { i ->
+                    if (tocando) acompanhamento.irPara(i)
                     if (ouvindo) { seguidor.irPara(i); linhaAtual = i }
                 }
             }
@@ -277,24 +311,27 @@ fun TelaMusica(biblioteca: Biblioteca, id: String, playlistId: String?, voltar: 
             }
         }
     }
+    if (erroSom) AlertDialog({ erroSom = false }, { TextButton({ erroSom = false }) { Text("Entendi") } }, title = { Text("Karaokê") }, text = { Text("Não consegui usar o som do celular. Feche outros aplicativos que estejam tocando e tente de novo.") })
     erroVoz?.let { AlertDialog({ erroVoz = null }, { TextButton({ erroVoz = null }) { Text("Entendi") } }, title = { Text("Microfone") }, text = { Text(it) }) }
 }
 
-/** Abrem a busca da música no aplicativo ou, sem ele, no navegador. O YouTube Music vem primeiro. */
+/** Os do YouTube abrem a busca da música no aplicativo ou, sem ele, no navegador. [karaoke] é null quando não há acordes para tocar. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun BotoesYouTube(titulo: String, cifra: Cifra?) {
+private fun BotoesDeOuvir(titulo: String, cifra: Cifra?, karaoke: (() -> Unit)? = null) {
     val contexto = LocalContext.current
-    @Composable fun botao(nome: String, icone: Int, endereco: () -> String) = TextButton({
-        try { contexto.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(endereco()))) }
-        catch (_: ActivityNotFoundException) { Toast.makeText(contexto, "Não encontrei o YouTube nem um navegador neste celular.", Toast.LENGTH_LONG).show() }
-    }, contentPadding = PaddingValues(horizontal = 12.dp)) {
+    @Composable fun botao(nome: String, icone: Int, aoTocar: () -> Unit) = TextButton(aoTocar, contentPadding = PaddingValues(horizontal = 8.dp)) {
         Icon(painterResource(icone), null, Modifier.size(20.dp))
         Text(nome, Modifier.padding(start = 8.dp))
     }
-    androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 8.dp)) {
-        botao("YouTube Music", R.drawable.ic_youtube_music) { buscaNoYouTubeMusic(titulo, cifra) }
-        botao("YouTube", R.drawable.ic_youtube) { buscaNoYouTube(titulo, cifra) }
+    fun abrir(endereco: String) {
+        try { contexto.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(endereco))) }
+        catch (_: ActivityNotFoundException) { Toast.makeText(contexto, "Não encontrei o YouTube nem um navegador neste celular.", Toast.LENGTH_LONG).show() }
+    }
+    androidx.compose.foundation.layout.FlowRow(Modifier.padding(start = 12.dp)) {
+        botao("YouTube Music", R.drawable.ic_youtube_music) { abrir(buscaNoYouTubeMusic(titulo, cifra)) }
+        botao("YouTube", R.drawable.ic_youtube) { abrir(buscaNoYouTube(titulo, cifra)) }
+        if (karaoke != null) botao("Karaokê", R.drawable.ic_nota, karaoke)
     }
 }
 
@@ -374,11 +411,12 @@ private fun SoAcordes(l: Linha, transpor: (String) -> String, letra: TextStyle, 
 @Composable
 private fun BarraMusica(
     original: Tom?, temAcordes: Boolean, semitons: Int, mudarTom: (Int) -> Unit, abrirTons: () -> Unit,
-    podeOuvir: Boolean, ouvindo: Boolean, pronto: Boolean, escutado: String, alternarVoz: () -> Unit,
+    podeOuvir: Boolean, ouvindo: Boolean, pronto: Boolean, escutado: String, alternarVoz: () -> Unit, painel: @Composable () -> Unit,
 ) {
     val cores = LocalCores.current
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp)) {
+            painel()
             AnimatedVisibility(ouvindo) {
                 Text(
                     when { !pronto -> "Preparando o microfone"; escutado.isEmpty() -> "Pode cantar. Toque numa linha para começar dali."; else -> "Ouvindo: $escutado" },
