@@ -12,7 +12,22 @@ private val SIMBOLOS = Regex("[^a-z0-9]+")
 fun nomeSimples(titulo: String): String =
     titulo.semAcentos().lowercase().trim().replace('_', ' ').replace(PREFIXO, "").replace(FORA_DO_NOME, " ").trim().replace(TOM_NO_FIM, "").replace(SIMBOLOS, " ").trim()
 
-/** Classificação que já vem pronta, pelo título, mesmo com um erro de digitação. Vale até o usuário mudar a da música. */
+/**
+ * Classificação escondida no nome do arquivo, em caracteres invisíveis: entre dois U+2060, um caractere para cada
+ * [Classe], na ordem dela (U+200C: tem; U+200B: não tem). Classes novas só podem entrar no fim da lista.
+ */
+private val MARCA = Regex("\\u2060([\\u200B\\u200C]+)\\u2060")
+
+fun classesDoNome(nome: String): Set<Classe>? =
+    MARCA.find(nome)?.let { m -> Classe.entries.filter { m.groupValues[1].getOrNull(it.ordinal) == '\u200C' }.toSet() }
+
+/** O nome sem a classificação escondida. */
+fun semClasses(nome: String): String = nome.replace(MARCA, "")
+
+/** Escreve a classificação para pôr no nome do arquivo. */
+fun esconder(classes: Set<Classe>): String = Classe.entries.joinToString("", "\u2060", "\u2060") { if (it in classes) "\u200C" else "\u200B" }
+
+/** Classificação que já vem pronta: pelo título, mesmo com um erro de digitação. Vale até o usuário mudar a da música. */
 fun classesSugeridas(titulo: String): Set<Classe> {
     val nome = nomeSimples(titulo)
     return SUGESTOES[nome] ?: SUGESTOES.entries.firstOrNull { quaseIgual(it.key, nome) }?.value.orEmpty()

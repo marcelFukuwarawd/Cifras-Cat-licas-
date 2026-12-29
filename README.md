@@ -32,6 +32,8 @@ na raiz (fora do Git) com `arquivo`, `senha` e `apelido`. Sem ele, o APK usa a c
 Para o app já vir com uma pasta escolhida, acrescente `pasta=<link da pasta>` a `local.properties` (também fora do Git).
 Ela pode ser trocada depois em "Pasta das músicas". Sem essa linha, o app pede o link ao abrir.
 
+A classificação de uma música pode vir escondida no nome do arquivo no Drive, em caracteres invisíveis (`esconder` em `Sugestoes.kt`); por enquanto, só no Android. Sem ela, vale a lista de `Sugestoes.kt`.
+
 Se as músicas mudarem de pasta, `trocas.txt` (também fora do Git) diz `código-antigo código-novo` por linha, da pasta e de cada arquivo: na primeira abertura, o app leva playlists, tons e classificações para os arquivos novos.
 
 Testes: `./gradlew :nucleo:test :app:testDebugUnitTest`

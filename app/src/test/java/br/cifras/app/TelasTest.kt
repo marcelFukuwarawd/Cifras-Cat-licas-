@@ -269,6 +269,25 @@ class TelasTest {
         assertEquals(setOf("a"), b.pessoal.value.classes.keys)
     }
 
+    @Test fun classificacaoNoNomeDoArquivo() {
+        fun m(n: String, f: Formato = Formato.GOOGLE) = Musica(n, n, f, 0)
+        fun e(vararg c: Classe) = br.cifras.app.dados.esconder(c.toSet())
+        m("Canto Inventado (12)" + e(Classe.ADORACAO)).let { assertEquals("Canto Inventado (12)", it.titulo); assertEquals(setOf(Classe.ADORACAO), it.sugeridas) }
+        m("Canto Inventado (D)${e(Classe.ENTRADA, Classe.FINAL)}.pdf", Formato.PDF).let { assertEquals("Canto Inventado (D)", it.titulo); assertEquals("D", it.tom); assertEquals(setOf(Classe.ENTRADA, Classe.FINAL), it.sugeridas) }
+        assertEquals(setOf(Classe.FINAL), m("Ao Único (1439)" + e(Classe.FINAL)).sugeridas) // vale mais que a lista do app
+        // O nome que está no Drive (Espírito, Enche)
+        assertEquals(setOf(Classe.ADORACAO), m("X\u2060" + "\u200B".repeat(8) + "\u200C\u200B\u200B\u2060").sugeridas)
+        // Mudar o nome no Drive basta: a classificação chega ao atualizar a lista, e a escolhida no aparelho vale mais
+        val arquivos = mutableMapOf("a" to ("Canto Inventado.txt" to "C\nLá"))
+        comDrive(arquivos) { b ->
+            fun classes() = br.cifras.app.dados.classesDe(b.musicas.value, b.pessoal.value.classes)["a"]
+            runBlocking { b.conectar("PASTA") }; assertEquals(emptySet<Classe>(), classes())
+            arquivos["a"] = "Canto Inventado${e(Classe.ENTRADA)}.txt" to "C\nLá"
+            runBlocking { b.atualizar() }; assertEquals(setOf(Classe.ENTRADA), classes()); assertEquals("Canto Inventado", b.musicas.value[0].titulo)
+            b.classificar("a", Classe.FINAL); assertEquals(setOf(Classe.ENTRADA, Classe.FINAL), classes())
+        }
+    }
+
     @Test fun classificacaoPronta() {
         fun c(t: String) = br.cifras.app.dados.classesSugeridas(t)
         assertEquals(setOf(Classe.ENTRADA, Classe.NOSSA_SENHORA, Classe.FINAL), c("A Escolhida (509)"))
@@ -462,6 +481,7 @@ class TelasTest {
         runBlocking {
             val l = Drive().listar(pasta)
             println("REAL ${l.size} ${l.groupingBy { it.formato }.eachCount()} sem data: ${l.count { it.modificado == 0L }}")
+            l.filter { br.cifras.app.dados.classesDoNome(it.nome) != null }.forEach { println("REAL [${it.titulo}] ${it.sugeridas}") }
             val b = Biblioteca(ApplicationProvider.getApplicationContext<CifrasApp>()); b.conectar(pasta)
             val amostra = l.groupBy { it.formato }.flatMap { it.value.take(4) } + listOfNotNull(System.getenv("DOC_REAL")?.let { Musica(it, "Doc", Formato.GOOGLE, 0) })
             for (m in amostra) println("REAL ${m.formato} ${m.nome}: " + runCatching { "${b.abrir(m).cifra.linhas.size} linhas" }.getOrElse { it.toString() })

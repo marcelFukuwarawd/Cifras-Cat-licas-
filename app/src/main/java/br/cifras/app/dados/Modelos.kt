@@ -14,10 +14,10 @@ enum class Formato(val rotulo: String) { GOOGLE("Google Docs"), PDF("PDF"), WORD
 /** Um arquivo da pasta. Só a ficha dele: a letra é lida do Drive quando a música é aberta. */
 @Serializable
 data class Musica(val id: String, val nome: String, val formato: Formato, val modificado: Long) {
-    @Transient val titulo: String = tituloDoArquivo(nome)
+    @Transient val titulo: String = tituloDoArquivo(semClasses(nome))
     @Transient val chave: String = chaveAlfabetica(titulo)
     @Transient val busca: String = titulo.semAcentos()
-    @Transient val sugeridas: Set<Classe> = classesSugeridas(titulo)
+    @Transient val sugeridas: Set<Classe> = classesDoNome(nome) ?: classesSugeridas(titulo)
     /** Tom escrito no nome do arquivo, como em "Mãe do céu morena (C)". */
     @Transient val tom: String? = tomDoTitulo(titulo)?.nome
     val letra: Char get() = chave.firstOrNull()?.takeIf { it in 'a'..'z' }?.uppercaseChar() ?: '#'

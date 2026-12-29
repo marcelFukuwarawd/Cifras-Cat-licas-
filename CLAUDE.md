@@ -5,3 +5,7 @@
 # Alterações no aplicativo
 
 - Quando o usuário pedir alguma alteração no app, fazer somente no APK para Android. Não mexer na versão para iPhone (`docs/`, nem rodar `./gradlew :web:publicar`), a não ser que ele peça.
+
+# Classificação das músicas novas
+
+- Ao criar uma música, já classificá-la sem gerar versão nova do app: acrescentar ao fim do nome do arquivo no Drive (antes de `.pdf`, se houver) o código invisível de `esconder(...)`, em `app/src/main/java/br/cifras/app/dados/Sugestoes.kt`. A classificação não deve aparecer no nome nem no documento.
