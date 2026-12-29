@@ -34,6 +34,7 @@ const ICONES = {
   mais: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z', menos: 'M19 13H5v-2h14v2z', voltar: 'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
   direita: 'M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z', esquerda: 'M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.41z',
   opcoes: 'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
+  alca: 'M4 6.5h16v2H4zM4 11h16v2H4zM4 15.5h16v2H4z',
   lupa: 'M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
   tocar: 'M8 5v14l11-7z', fechar: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z', visto: 'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
   desfazer: 'M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z',
@@ -440,6 +441,44 @@ function telaConectar() {
 }
 
 // ---- Playlist ----
+/** Alça para levar uma linha da lista a outro lugar. [soltou] recebe de onde saiu e aonde chegou; [levando] avisa quando começa e termina. */
+function alca(rotulo, area, levando, soltou) {
+  const pega = h('span.alca', { role: 'img', 'aria-label': rotulo, title: rotulo }, ic('alca'));
+  pega.addEventListener('pointerdown', e => {
+    if (e.button || levando()) return;
+    e.preventDefault();
+    const minha = pega.closest('.item'), linhas = [...minha.parentElement.children], de = linhas.indexOf(minha), lugares = linhas.map(l => [l.offsetTop, l.offsetHeight]);
+    const y0 = e.clientY, rolado = area.scrollTop, [topo, altura] = lugares[de];
+    let y = y0, para = de, quadro = 0;
+    levando(true);
+    minha.classList.add('levada'); minha.parentElement.classList.add('arrastando');
+    try { pega.setPointerCapture(e.pointerId); } catch { /* o dedo já saiu */ }
+    const arrumar = () => {
+      const anda = y - y0 + area.scrollTop - rolado, meio = topo + anda + altura / 2, sob = lugares.findIndex(([t, a]) => meio >= t && meio < t + a);
+      if (sob >= 0) para = sob; else para = meio < lugares[0][0] ? 0 : linhas.length - 1;
+      minha.style.transform = `translateY(${anda}px)`;
+      linhas.forEach((l, i) => { if (i !== de) l.style.transform = i > de && i <= para ? `translateY(${-altura}px)` : i < de && i >= para ? `translateY(${altura}px)` : ''; });
+    };
+    // Perto do alto ou do fim da tela, a lista anda sozinha
+    const passo = () => {
+      const r = area.getBoundingClientRect(), acima = r.top + altura - y, abaixo = y - (r.bottom - altura);
+      const quanto = acima > 0 ? -acima : abaixo > 0 ? abaixo : 0, antes = area.scrollTop;
+      if (quanto) { area.scrollTop += Math.sign(quanto) * Math.max(1, Math.min(Math.abs(quanto), altura) * 0.12); if (area.scrollTop !== antes) arrumar(); }
+      quadro = requestAnimationFrame(passo);
+    };
+    quadro = requestAnimationFrame(passo);
+    const mover = v => { if (v.pointerId === e.pointerId) { y = v.clientY; arrumar(); } };
+    const fim = v => {
+      if (v.pointerId !== e.pointerId) return;
+      cancelAnimationFrame(quadro);
+      for (const [n, f] of [['pointermove', mover], ['pointerup', fim], ['pointercancel', fim]]) pega.removeEventListener(n, f);
+      levando(false); soltou(de, para);
+    };
+    for (const [n, f] of [['pointermove', mover], ['pointerup', fim], ['pointercancel', fim]]) pega.addEventListener(n, f);
+  });
+  return pega;
+}
+
 /** Fica na tela inicial, e não dentro da música, para ligar uma vez só e valer para todas. */
 const chaveSoLetra = () => chave('Só a letra', bib.pessoal.soLetra, soLetra => bib.mudar(() => ({ soLetra })));
 
@@ -515,7 +554,7 @@ function folhaFolheto(nome, musicas) {
 }
 
 function telaPlaylist(id) {
-  let escolhendo = false, busca = '';
+  let escolhendo = false, busca = '', levando = false;
   const el = h('section.tela'), corpo = h('div.corpo-tela');
   const lista = h('div.itens'), rolagem = h('div.rolagem.com-botao', {}, lista);
   const playlist = () => bib.pessoal.playlists.find(p => p.id === id);
@@ -540,7 +579,7 @@ function telaPlaylist(id) {
   }
   function listar() {
     const p = playlist();
-    if (!p) return;
+    if (!p || levando) return; // ao soltar a música, a lista é refeita
     el.querySelector('.flutuante')?.remove();
     const botao = () => el.append(h('button.flutuante.baixo', { onclick: () => modo(!escolhendo) }, ic(escolhendo ? 'visto' : 'mais'), escolhendo ? 'Concluir' : 'Adicionar músicas'));
     if (escolhendo) {
@@ -552,9 +591,17 @@ function telaPlaylist(id) {
     if (!musicas.length) return corpo.replaceChildren(vazio('playlist', 'Playlist vazia', 'Escolha músicas da sua biblioteca.', h('button.cheio', { onclick: () => modo(true) }, 'Adicionar músicas')));
     /** Troca de lugar com a vizinha visível (músicas que sumiram do Drive ficam onde estão). */
     const mover = (i, passo) => { const a = musicas[i].id, b = musicas[i + passo].id; bib.mudarPlaylist(id, x => ({ musicas: x.musicas.map(m => m === a ? b : m === b ? a : m) })); };
-    lista.replaceChildren(...musicas.map((m, i) => itemMusica(m, `${i + 1}ª da playlist`, () => empilhar(() => telaMusica(m.id, id)), botaoMenu(`Opções de ${m.titulo}`, () => [
+    const estado = v => { if (v !== undefined) levando = v; return levando; };
+    const soltou = (de, para) => {
+      const nova = musicas.map(m => m.id), y = rolagem.scrollTop;
+      nova.splice(para, 0, ...nova.splice(de, 1));
+      if (de === para) listar();
+      else bib.mudarPlaylist(id, x => { const mudam = new Set(nova), ordem = nova.filter(m => x.musicas.includes(m)); return { musicas: x.musicas.map(m => mudam.has(m) ? ordem.shift() : m) }; });
+      rolagem.scrollTop = y;
+    };
+    lista.replaceChildren(...musicas.map((m, i) => itemMusica(m, `${i + 1}ª da playlist`, () => empilhar(() => telaMusica(m.id, id)), [botaoMenu(`Opções de ${m.titulo}`, () => [
       i > 0 && ['Mover para cima', () => mover(i, -1)], i < musicas.length - 1 && ['Mover para baixo', () => mover(i, 1)],
-      ['Tirar da playlist', () => bib.mudarPlaylist(id, x => ({ musicas: x.musicas.filter(k => k !== m.id) }))]]))));
+      ['Tirar da playlist', () => bib.mudarPlaylist(id, x => ({ musicas: x.musicas.filter(k => k !== m.id) }))]]), alca(`Arrastar ${m.titulo}`, rolagem, estado, soltou)])));
     corpo.replaceChildren(rolagem); botao();
   }
   montar();

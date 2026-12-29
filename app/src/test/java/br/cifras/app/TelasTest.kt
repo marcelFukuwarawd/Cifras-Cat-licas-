@@ -1,5 +1,6 @@
 package br.cifras.app
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.longClick
@@ -635,6 +636,41 @@ class TelasTest {
                 val pasta = System.getenv("FOTOS")
                 if (pasta != null) folhas.forEachIndexed { n, f -> val x = Bitmap.createBitmap(595, 842, Bitmap.Config.ARGB_8888); android.graphics.Canvas(x).apply { drawColor(-1); f.desenhar(this) }; File(pasta, "48-$so-$n.png").outputStream().use { x.compress(Bitmap.CompressFormat.PNG, 100, it) } }
             }
+        }
+    }
+
+    @Test fun arrastarNaPlaylist() {
+        val nomes = ('A'..'Z').map { "Canto $it" }
+        val ids = nomes.indices.map { "musica%06d".format(it) }
+        comDrive(ids.zip(nomes).associateTo(mutableMapOf()) { (i, n) -> i to ("$n.txt" to "C\nx") }) { b ->
+            runBlocking { b.conectar("PASTA") }
+            val p = b.criarPlaylist("Missa")
+            fun ordem() = b.pessoal.value.playlists.first { it.id == p }.musicas
+            b.mudarPlaylist(p) { it.copy(musicas = listOf(ids[0], "sumiu", ids[1], ids[2], ids[3])) }
+            tela.setContent { Tema { androidx.compose.material3.Surface { br.cifras.app.ui.TelaPlaylist(b, p, {}) {} } } }
+            tela.waitForIdle()
+            fun arrastar(nome: String, linhas: Float, soltar: Boolean = true) {
+                tela.onNodeWithContentDescription("Arrastar $nome", useUnmergedTree = true).performTouchInput {
+                    down(center); val passo = 73.dp.toPx() * linhas / 40
+                    repeat(40) { moveBy(androidx.compose.ui.geometry.Offset(0f, passo)) }
+                    if (soltar) up()
+                }
+            }
+            arrastar("Canto A", 2.1f); tela.waitForIdle(); foto("50-alca")
+            assertEquals(listOf(ids[1], "sumiu", ids[2], ids[0], ids[3]), ordem())
+            arrastar("Canto D", -3.3f); tela.waitForIdle()
+            assertEquals(listOf(ids[3], "sumiu", ids[1], ids[2], ids[0]), ordem())
+            arrastar("Canto D", 0.3f); tela.waitForIdle()
+            assertEquals(ids[3], ordem().first())
+
+            // Lista longa: perto do fim da tela ela anda sozinha
+            b.mudarPlaylist(p) { it.copy(musicas = listOf(ids[3]) + (ids - ids[3])) }; tela.waitForIdle()
+            tela.mainClock.autoAdvance = false
+            arrastar("Canto D", 10f, soltar = false); tela.mainClock.advanceTimeBy(300); foto("51-levando")
+            tela.mainClock.advanceTimeBy(8000)
+            tela.onAllNodes(androidx.compose.ui.test.isRoot())[0].performTouchInput { up() }
+            tela.mainClock.autoAdvance = true; tela.waitForIdle()
+            assertEquals(ids - ids[3] + ids[3], ordem())
         }
     }
 }

@@ -55,6 +55,10 @@ svg { flex: none; display: block; }
 .momentos { padding: 4px 16px 8px; }
 .painel .letras:not(.momentos) { padding-bottom: 4px; }
 .contador { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; color: var(--suave); }
+.alca { flex: none; width: 48px; height: 48px; display: grid; place-items: center; color: var(--suave); cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.arrastando { position: relative; }
+.arrastando .item { transition: transform .18s; }
+.arrastando .item.levada { position: relative; z-index: 2; transition: none; background: var(--nivel3); box-shadow: 0 4px 14px #0004; }
 .playlists .contador { padding: 0; }
 .playlists > .contorno { align-self: flex-start; }
 

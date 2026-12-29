@@ -1,5 +1,18 @@
 package br.cifras.app.ui
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.background
 import androidx.compose.ui.platform.LocalContext
 import br.cifras.nucleo.Convite
 import androidx.activity.compose.BackHandler
@@ -70,6 +83,23 @@ fun TelaPlaylist(biblioteca: Biblioteca, id: String, voltar: () -> Unit, abrir: 
         biblioteca.mudarPlaylist(id) { p -> p.copy(musicas = p.musicas.map { if (it == a) b else if (it == b) a else it }) }
     }
 
+    // Enquanto a alça é arrastada vale a ordem daqui; ao soltar, ela é guardada
+    val rolagem = rememberLazyListState()
+    val arrasto = remember(id) { Arrasto(rolagem) }
+    val visiveis by rememberUpdatedState(musicas.map { it.id })
+    LaunchedEffect(playlist.musicas) { arrasto.esquecer() }
+    LaunchedEffect(arrasto.qual) { if (arrasto.qual != null) arrasto.rolarNasBordas() }
+    val soltar = {
+        val nova = arrasto.soltar()
+        if (nova != null && nova != visiveis) biblioteca.mudarPlaylist(id) { p ->
+            // Músicas que sumiram do Drive ficam onde estão
+            val ordem = nova.filter { it in p.musicas }.iterator()
+            val mudam = nova.toSet()
+            p.copy(musicas = p.musicas.map { if (it in mudam) ordem.next() else it })
+        } else arrasto.esquecer()
+    }
+    val naOrdem = arrasto.ordem?.mapNotNull { porId[it] } ?: musicas
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -117,11 +147,15 @@ fun TelaPlaylist(biblioteca: Biblioteca, id: String, voltar: () -> Unit, abrir: 
                 }
             } else if (musicas.isEmpty()) {
                 Vazio(R.drawable.ic_playlist, "Playlist vazia", "Escolha músicas da sua biblioteca.", Modifier.weight(1f)) { Button({ escolhendo = true }) { Text("Adicionar músicas") } }
-            } else LazyColumn(contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp)) {
-                itemsIndexed(musicas, { _, m -> m.id }) { i, m ->
-                    ItemMusica(m, { abrir(m.id) }, "${i + 1}ª da playlist") {
+            } else LazyColumn(state = rolagem, contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp)) {
+                itemsIndexed(naOrdem, { _, m -> m.id }) { i, m ->
+                    val levada = arrasto.qual == m.id
+                    Box(
+                        if (levada) Modifier.zIndex(1f).graphicsLayer { translationY = arrasto.deslocamento() }.shadow(6.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        else Modifier.animateItem(),
+                    ) { ItemMusica(m, { abrir(m.id) }, "${i + 1}ª da playlist") {
                         var opcoes by remember { mutableStateOf(false) }
-                        Box {
+                        Row(verticalAlignment = Alignment.CenterVertically) { Box {
                             IconButton({ opcoes = true }) { Icon(Icons.Default.MoreVert, "Opções de ${m.titulo}") }
                             DropdownMenu(opcoes, { opcoes = false }) {
                                 if (i > 0) DropdownMenuItem({ Text("Mover para cima") }, { opcoes = false; mover(i, -1) })
@@ -129,7 +163,14 @@ fun TelaPlaylist(biblioteca: Biblioteca, id: String, voltar: () -> Unit, abrir: 
                                 DropdownMenuItem({ Text("Tirar da playlist") }, { opcoes = false; biblioteca.mudarPlaylist(id) { it.copy(musicas = it.musicas - m.id) } })
                             }
                         }
-                    }
+                            Box(
+                                Modifier.size(48.dp).pointerInput(m.id) {
+                                    detectVerticalDragGestures({ arrasto.pegar(m.id, visiveis) }, { soltar() }, { soltar() }) { toque, quanto -> toque.consume(); arrasto.mover(quanto) }
+                                },
+                                Alignment.Center,
+                            ) { Icon(painterResource(R.drawable.ic_alca), "Arrastar ${m.titulo}", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        }
+                    } }
                 }
             }
         }
