@@ -274,6 +274,7 @@ class TelasTest {
         assertEquals(setOf(Classe.ENTRADA, Classe.NOSSA_SENHORA, Classe.FINAL), c("A Escolhida (509)"))
         assertEquals(setOf(Classe.COMUNHAO), c("Ré -  Tomai, Comei (212)"))
         assertEquals(setOf(Classe.ADORACAO), c("D -  Noites Traiçoeiras (1562)"))
+        assertEquals(setOf(Classe.ADORACAO), c("Ao Único (1439)"))
         assertEquals(setOf(Classe.OFERTORIO), c("Cópia de A Ti Meu Deus"))
         assertEquals(setOf(Classe.GLORIA), c("Glória a Deus nas Alturas  1647"))
         assertEquals(setOf(Classe.PERDAO), c("Senhor que Vieste salvar… (244)"))

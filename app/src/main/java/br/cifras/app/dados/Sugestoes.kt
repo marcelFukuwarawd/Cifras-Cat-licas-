@@ -142,6 +142,7 @@ private val SUGESTOES: Map<String, Set<Classe>> = buildMap<String, MutableSet<Cl
     em(Classe.ADORACAO, """
         alma de cristo
         alma missionaria
+        ao unico
         aos pes da tua cruz
         apresentacao da santa cruz
         coracao igual ao teu
