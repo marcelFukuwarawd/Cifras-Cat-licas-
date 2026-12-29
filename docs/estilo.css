@@ -170,7 +170,7 @@ button .girando { color: inherit; border-width: 2px; }
 .bilhete { position: fixed; z-index: 20; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: 86%; padding: 12px 20px; border-radius: 24px; background: #322f2d; color: #fff; font-size: 14px; }
 
 .cifra { padding: 8px 12px calc(32px + env(safe-area-inset-bottom)); }
-.cifra.seguindo { padding-bottom: 60vh; }
+.cifra.seguindo::after { content: ''; display: block; height: 45vh; }
 .linha-cifra { padding: 2px 8px; border-radius: 8px; transition: background-color .4s; }
 .linha-cifra.atual { background: color-mix(in srgb, var(--prim-caixa) 75%, transparent); }
 .verso { position: relative; }
@@ -194,7 +194,16 @@ button .girando { color: inherit; border-width: 2px; }
 .seguir { padding: 8px 16px; gap: 6px; }
 .so-letra { padding-left: 4px; font-size: 14px; color: var(--suave); }
 
-.youtube { display: flex; flex-wrap: wrap; margin: 0 -4px 4px; }
+.youtube { display: flex; flex-wrap: wrap; margin: 0 0 4px; }
+.youtube .texto { padding: 8px; }
+.karaoke { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--divisoria); }
+.karaoke > div { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.karaoke h2 { padding-left: 4px; font-size: 16px; font-weight: 500; }
+.karaoke small { flex: 1; text-align: center; font-size: 12px; color: var(--suave); }
+.karaoke > div:first-child .icone, .karaoke .cheio { margin-left: auto; }
+.karaoke span { padding-left: 4px; font-size: 14px; color: var(--suave); }
+.karaoke .opcao { padding: 0 14px; }
+.karaoke strong { min-width: 28px; text-align: center; font-weight: 500; }
 
 /* Liturgia */
 .cor-branco { --forte: #77706a; --cheia: #fff; } .cor-verde { --forte: #3f7326; --cheia: #ddedd2; } .cor-roxo { --forte: #7a3fa8; --cheia: #ecddf8; }

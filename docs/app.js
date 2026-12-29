@@ -1,10 +1,11 @@
 // As telas do aplicativo, iguais às do Android.
 import { criarBiblioteca, ajustesAtivos, ErroDrive, FILTRO, filtrar, idDoLink, PERIODOS, ROTULO } from './dados.js';
 import { escrita, FIM, hoje, INICIO, lerAno, lerLeituras, noCalendario, somarDias, somarMeses } from './liturgia.js';
-import { enderecoYouTube, enderecoYouTubeMusic, SeguidorDaLetra, todasAsClasses, tomTransposto, transpor } from './nucleo/CifrasCatolicas-web.mjs';
+import { compassoDaCifra, compassosDoKaraoke, enderecoYouTube, enderecoYouTubeMusic, SeguidorDaLetra, temKaraoke, timbresDoKaraoke, todasAsClasses, tomTransposto, transpor } from './nucleo/CifrasCatolicas-web.mjs';
 import { fichas, folhaDe, gravarPdf, nomeDoArquivo, paraImprimir } from './folha.js';
 import { ErroVoz, ouvirCanto } from './voz.js';
 import { abrirAcorde } from './acorde.js';
+import { tocarKaraoke } from './karaoke.js';
 
 const bib = criarBiblioteca();
 const CLASSES = todasAsClasses();
@@ -522,9 +523,10 @@ function rolarDevagar(area, destino) {
 function telaMusica(id, playlistId) {
   const musica = bib.musicas.find(m => m.id === id);
   if (!musica) return { el: h('section.tela', {}, vazio('nota', 'Música indisponível', 'Ela não está mais na pasta do Google Drive.', h('button.cheio', { onclick: voltar }, 'Voltar'))) };
-  const youtube = c => h('div.youtube', {}, [['YouTube Music', 'youtubeMusic', enderecoYouTubeMusic], ['YouTube', 'youtube', enderecoYouTube]].map(([nome, icone, endereco]) => h('a.texto', { href: endereco(musica.titulo, c), target: '_blank', rel: 'noopener' }, ic(icone, 20), nome)));
+  const youtube = c => h('div.youtube', {}, [['YouTube Music', 'youtubeMusic', enderecoYouTubeMusic], ['YouTube', 'youtube', enderecoYouTube]].map(([nome, icone, endereco]) => h('a.texto', { href: endereco(musica.titulo, c), target: '_blank', rel: 'noopener' }, ic(icone, 20), nome)), c && temKaraoke(c) && h('button.texto', { onclick: () => { karaoke = true; rodape(); } }, ic('nota', 20), 'Karaokê'));
   let conteudo = null, seguidor = null, viva = true, linhas = [], atual = -1, desenhado = '', topoDaFolha = null;
   let ouvindo = false, pronto = false, escutado = '', pararVoz = null, sessao = 0;
+  let karaoke = false, som = null; // o painel está aberto; o que está tocando
   const topo = h('div'), corpo = h('div.corpo-tela'), pe = h('div'), el = h('section.tela.musica', {}, topo, corpo, pe);
   const area = h('div.rolagem.cifra');
   area.addEventListener('touchstart', () => { area.vez = (area.vez ?? 0) + 1; }, { passive: true });
@@ -560,7 +562,7 @@ function telaMusica(id, playlistId) {
       const dentro = l.tipo === 'LETRA' ? linhaCifrada(l, mudar, tam, max)
         : l.tipo === 'ACORDES' ? h('div.so-acordes', {}, fichas(l).map(f => h('span.' + (f.acorde ? 'ac' : 'le'), {}, f.acorde ? mudar(f.t) : f.t)))
           : h('div.' + l.tipo.toLowerCase(), {}, l.texto);
-      return h('div.linha-cifra' + (i === atual && ouvindo ? '.atual' : ''), { onclick: e => { const a = acordeEm(e); if (a) return abrirAcorde({ h, botaoIcone, sobrepor }, a.textContent, a.getBoundingClientRect(), ouvindo); if (ouvindo) { seguidor.irPara(i); destacar(i); } } }, dentro);
+      return h('div.linha-cifra' + (i === atual && (ouvindo || som) ? '.atual' : ''), { onclick: e => { const a = acordeEm(e); if (a) return abrirAcorde({ h, botaoIcone, sobrepor }, a.textContent, a.getBoundingClientRect(), ouvindo || som); if (som) som.irPara(i); else if (ouvindo) { seguidor.irPara(i); destacar(i); } } }, dentro);
     });
     area.replaceChildren(topoDaFolha ??= youtube(c), ...linhas);
     if (primeira > 0) area.scrollTop = linhas[primeira].offsetTop + folga;
@@ -579,7 +581,7 @@ function telaMusica(id, playlistId) {
   function rodape() {
     if (!temTexto()) return pe.replaceChildren();
     const c = conteudo.cifra, s = semitons(), t = c.tom && c.temAcordes ? tomTransposto(c.tom.indice, c.tom.menor, s) : null;
-    pe.replaceChildren(h('footer.barra-musica', {},
+    pe.replaceChildren(h('footer.barra-musica', {}, karaoke && painelKaraoke(),
       ouvindo && h('p', { 'aria-live': 'off' }, h('bdi', {}, !pronto ? 'Preparando o microfone' : !escutado ? 'Pode cantar. Toque numa linha para começar dali.' : `Ouvindo: ${escutado}`)),
       h('div', {},
         t ? h('div.tons', {}, botaoIcone('menos', 'Descer meio tom', () => mudarTom(s - 1)),
@@ -589,16 +591,51 @@ function telaMusica(id, playlistId) {
         seguidor.frases.length > 0 && h('button.cheio.seguir' + (ouvindo ? '.claro' : ''), { onclick: alternarVoz }, ouvindo && !pronto ? girando(18) : ic(ouvindo ? 'parar' : 'microfone', 20), ouvindo ? 'Parar' : 'Seguir'))));
   }
 
+  // --- Karaokê ---
+  const ritmo = () => bib.pessoal.ritmos[id] ?? (({ id: compasso, andamento }) => ({ compasso, andamento }))(compassoDaCifra(conteudo.cifra));
+  const mudarRitmo = r => bib.mudar(p => ({ ritmos: { ...p.ritmos, [id]: r } }));
+  const ficha = (texto, sim, onclick) => h('button.opcao' + (sim ? '.sim' : ''), { 'aria-pressed': String(sim), onclick }, texto);
+  function painelKaraoke() {
+    const r = ritmo(), { timbre } = bib.pessoal, passo = v => mudarRitmo({ ...r, andamento: r.andamento + v });
+    return h('section.karaoke', {},
+      h('div', {}, h('h2', {}, 'Karaokê'), som && h('small', {}, 'Toque numa linha para ir até ela'), botaoIcone('fechar', 'Fechar o karaokê', () => { karaoke = false; pararSom(); })),
+      h('div', {}, timbresDoKaraoke().map(t => ficha(t.rotulo, t.id === timbre, () => bib.mudar(() => ({ timbre: t.id }))))),
+      h('div', {}, h('span', {}, 'Compasso'), compassosDoKaraoke().map(c => ficha(c.rotulo, c.id === r.compasso, () => {
+        if (c.id === r.compasso) return;
+        const linha = atual, tocava = som;
+        if (tocava) pararSom();
+        mudarRitmo({ compasso: c.id, andamento: c.andamento });
+        if (tocava) tocar(linha);
+      }))),
+      h('div', {}, h('span', {}, 'Velocidade'), botaoIcone('menos', 'Mais devagar', () => passo(-4), { disabled: r.andamento - 4 < 32 }), h('strong', {}, r.andamento), botaoIcone('mais', 'Mais rápido', () => passo(4), { disabled: r.andamento + 4 > 200 }),
+        h('button.cheio.seguir', { onclick: () => som ? pararSom() : tocar(-1) }, ic(som ? 'parar' : 'tocar', 20), som ? 'Parar' : 'Tocar')));
+  }
+  function tocar(desde) {
+    if (ouvindo) pararDeOuvir(); // o microfone ouviria os acordes
+    try {
+      som = tocarKaraoke(conteudo.cifra, ritmo().compasso, () => ({ tom: semitons(), timbre: bib.pessoal.timbre, andamento: ritmo().andamento }), desde, destacar,
+        erro => { pararSom(); if (erro) aviso('Karaokê', 'Não consegui tocar o som. Tente de novo.'); });
+    } catch (e) { console.error(e); som = null; aviso('Karaokê', 'Não consegui usar o som deste aparelho.'); }
+    rodape();
+  }
+  function pararSom() {
+    som?.parar(); som = null;
+    semDestaque();
+    if (viva) rodape();
+  }
+  function semDestaque() { linhas[atual]?.classList.remove('atual'); area.classList.remove('seguindo'); atual = -1; }
+
   // --- Voz ---
   function pararDeOuvir(mensagem) {
     sessao++;
     pararVoz?.(); pararVoz = null;
     ouvindo = pronto = false; escutado = '';
-    linhas[atual]?.classList.remove('atual'); area.classList.remove('seguindo'); atual = -1;
+    semDestaque();
     if (viva) rodape();
     if (mensagem) aviso('Microfone', mensagem);
   }
   async function alternarVoz() {
+    if (som) pararSom();
     if (ouvindo) return pararDeOuvir();
     const minha = ++sessao;
     ouvindo = true; rodape();
@@ -655,7 +692,7 @@ function telaMusica(id, playlistId) {
   }
 
   const observador = new ResizeObserver(() => { if (temTexto()) desenhar(); });
-  const esconder = () => { if (document.hidden) { if (ouvindo) pararDeOuvir(); } else manterAceso(); };
+  const esconder = () => { if (document.hidden) { if (som) pararSom(); if (ouvindo) pararDeOuvir(); } else manterAceso(); };
   // A tela não apaga enquanto a cifra está aberta.
   let trava = null;
   async function manterAceso() { try { const t = await navigator.wakeLock?.request('screen'); if (viva) trava = t; else t?.release(); } catch { /* sem suporte ou bateria fraca */ } }
@@ -664,7 +701,7 @@ function telaMusica(id, playlistId) {
   return {
     el,
     aoEntrar() { carregar(); manterAceso(); observador.observe(corpo); document.addEventListener('visibilitychange', esconder); },
-    aoSair() { viva = false; pararDeOuvir(); trava?.release(); observador.disconnect(); document.removeEventListener('visibilitychange', esconder); },
+    aoSair() { viva = false; if (som) pararSom(); pararDeOuvir(); trava?.release(); observador.disconnect(); document.removeEventListener('visibilitychange', esconder); },
     atualizar() { cabecalho(); if (temTexto()) { desenhar(); rodape(); } },
   };
 }

@@ -68,3 +68,29 @@ class SeguidorDaLetra(c: CifraLida) {
     fun ouvir(hipotese: String, definitiva: Boolean): Int = seguidor.ouvir(hipotese, definitiva)
     fun irPara(linha: Int) = seguidor.irPara(linha)
 }
+
+private fun ritmo(c: Compasso) = objeto("id" to c.name, "rotulo" to c.rotulo, "andamento" to c.andamento)
+@JsExport fun compassosDoKaraoke(): Array<dynamic> = listOf(Compasso.DOIS, Compasso.TRES, Compasso.QUATRO, Compasso.SEIS).map(::ritmo).toTypedArray()
+@JsExport fun timbresDoKaraoke(): Array<dynamic> = Timbre.entries.map { objeto("id" to it.name, "rotulo" to it.rotulo) }.toTypedArray()
+/** O compasso escrito no arquivo, ou 4/4. */
+@JsExport fun compassoDaCifra(c: CifraLida): dynamic = ritmo(c.cifra.compassoEscrito() ?: Compasso.QUATRO)
+@JsExport fun temKaraoke(c: CifraLida): Boolean = c.cifra.passos(Compasso.QUATRO).isNotEmpty()
+
+/** O acompanhamento da música, em pedaços de som; ver [Banda]. */
+@JsExport
+class Karaoke(c: CifraLida, compasso: String, private val taxa: Int) {
+    private val passos = c.cifra.passos(Compasso.valueOf(compasso))
+    private val sons = mutableMapOf<String, ShortArray?>()
+    private fun violao(acorde: String) = sons.getOrPut(acorde) { Violao.formas(acorde).firstOrNull()?.let { Violao.som(it, taxa) } }
+    private val banda = Banda(passos, Compasso.valueOf(compasso), taxa, ::violao)
+    val acabou: Boolean get() = banda.acabou
+    val linha: Int get() = passos.getOrNull(banda.atual)?.linha ?: -1
+    fun ajustar(tom: Int, timbre: String, andamento: Int) { banda.tom = tom; banda.timbre = Timbre.valueOf(timbre); banda.andamento = andamento }
+    fun irPara(linha: Int) = banda.irPara(linha)
+    fun preencher(saida: ShortArray) = banda.preencher(saida)
+    /** Deixa pronto o som do próximo acorde do violão que ainda falta, para a troca não atrasar. */
+    fun adiantar() {
+        if (banda.timbre != Timbre.VIOLAO) return
+        for (i in banda.atual until passos.size) { val a = Acordes.transpor(passos[i].acorde, banda.tom, false); if (a !in sons) { violao(a); return } }
+    }
+}

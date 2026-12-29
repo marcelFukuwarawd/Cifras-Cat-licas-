@@ -114,7 +114,7 @@ const doEndereco = new URLSearchParams(location.hash.slice(1));
 
 class Biblioteca {
   musicas = guardado('lista', []).map(completar);
-  pessoal = { pasta: null, chave: null, playlists: [], tons: {}, classes: {}, tamanhoLetra: 18, ...guardado('pessoal', {}) };
+  pessoal = { pasta: null, chave: null, playlists: [], tons: {}, classes: {}, tamanhoLetra: 18, timbre: 'VIOLAO', ritmos: {}, ...guardado('pessoal', {}) };
   andamento = { tipo: 'parado' };
   #ouvintes = new Set();
   #abertas = new Map();
@@ -165,18 +165,18 @@ class Biblioteca {
     this.andamento = { tipo: 'parado' };
     const id = i => novo[i] ?? i, chaves = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [id(k), v]));
     // Depois de uma troca, vale o que a pessoa escolher, até a pasta antiga.
-    this.mudar(p => ({ pasta, chave, trocou: true, playlists: p.playlists.map(l => ({ ...l, musicas: [...new Set(l.musicas.map(id))] })), tons: chaves(p.tons), classes: chaves(p.classes) }));
+    this.mudar(p => ({ pasta, chave, trocou: true, playlists: p.playlists.map(l => ({ ...l, musicas: [...new Set(l.musicas.map(id))] })), tons: chaves(p.tons), classes: chaves(p.classes), ritmos: chaves(p.ritmos) }));
     this.mostrarNoEndereco();
   }
 
   /**
-   * Quando as músicas foram copiadas para outra pasta, diz qual é a cópia de cada uma que está em playlist ou tem tom ou classificação:
+   * Quando as músicas foram copiadas para outra pasta, diz qual é a cópia de cada uma que está em playlist ou tem tom, ritmo ou classificação:
    * a de mesmo nome. Se há mais de uma, ou o nome foi corrigido na cópia, compara as folhas.
    */
   async #correspondentes(antigas, novas, chave) {
-    const { playlists, tons, classes } = this.pessoal, porId = new Map(antigas.map(m => [m.id, m])), tem = new Set(novas.map(m => m.id)), novo = {};
+    const { playlists, tons, classes, ritmos } = this.pessoal, porId = new Map(antigas.map(m => [m.id, m])), tem = new Set(novas.map(m => m.id)), novo = {};
     const folha = m => baixar(m, chave).then(d => montar(d, m.nome, m.titulo)).then(c => JSON.stringify(c.cifra.linhas.filter(l => l.texto.trim() || l.acordes.length))).catch(() => null);
-    for (const id of new Set([...playlists.flatMap(p => p.musicas), ...Object.keys(tons), ...Object.keys(classes)])) {
+    for (const id of new Set([...playlists.flatMap(p => p.musicas), ...Object.keys(tons), ...Object.keys(classes), ...Object.keys(ritmos)])) {
       const m = porId.get(id);
       if (!m || tem.has(id)) continue;
       const mesmas = novas.filter(n => n.busca === m.busca), perto = mesmas.length ? mesmas : novas.filter(n => distancia(n.busca, m.busca) <= 4);
