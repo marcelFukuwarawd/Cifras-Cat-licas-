@@ -240,6 +240,16 @@ class SeguidorTest {
         assertTrue(soALetra.acordes.single().coluna < docx(par("                   G") + par("Canta minha voz")).single().acordes.single().coluna)
     }
 
+    @Test fun autorADireitaFicaDiscreto() {
+        fun autor(nome: String) = "<w:p><w:pPr><w:jc w:val=\"right\"/></w:pPr><w:r><w:t>$nome</w:t></w:r></w:p>"
+        // Nome comprido, colado na música, continua sendo o autor e não vira letra
+        val l = docx(autor("Waldeci Farias / Dom Navarro") + par("G      D") + par("Canta minha voz"))
+        assertEquals(listOf(TipoLinha.AUTOR, TipoLinha.VAZIA, TipoLinha.LETRA), l.map { it.tipo })
+        assertEquals("Waldeci Farias / Dom Navarro", l.first().texto)
+        assertEquals(TipoLinha.LETRA, docx(par("Canta minha voz")).single().tipo)
+        assertEquals(listOf("Pe. José", "Comunhão", "", "Vem luz"), docx(par("Comunhão") + par("") + autor("Pe. José") + par("Vem luz")).map { it.texto })
+    }
+
     @Test fun fonteLargaEntraNaMedida() {
         fun coluna(fonte: String) = docx(par("                    G") + par("Perdão Senhor pelos males", rPr = "<w:rFonts w:ascii=\"$fonte\"/>")).single().acordes.single().coluna
         assertTrue(coluna("Comfortaa") < coluna("Arial"))

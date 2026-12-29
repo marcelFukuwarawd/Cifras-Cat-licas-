@@ -2,7 +2,7 @@ package br.cifras.nucleo
 
 data class AcordePos(val coluna: Int, val texto: String)
 
-enum class TipoLinha { SECAO, LETRA, ACORDES, TABLATURA, NOTA, VAZIA }
+enum class TipoLinha { SECAO, LETRA, ACORDES, TABLATURA, NOTA, AUTOR, VAZIA }
 
 /**
  * LETRA: [texto] é a letra e [acordes] ficam sobre as colunas dela.
@@ -16,6 +16,9 @@ data class Cifra(val linhas: List<Linha>, val tomOriginal: Tom?) {
 }
 
 object LeitorCifra {
+    /** Sinal invisível que o extrator põe antes do nome do autor. */
+    internal const val MARCA_AUTOR = "\u2063"
+
     private val TOKEN = Regex("\\S+")
     private val NEUTRO = Regex("(?:[|/%.,+\\-–—:()\\[\\]*~]+|\\(?\\d{1,2}[xX]\\)?|\\(?[xX]\\d{1,2}\\)?|\\(?bis\\)?)", RegexOption.IGNORE_CASE)
     /** Avisos que acompanham os acordes ("2x", "final") e aparecem junto deles. */
@@ -134,6 +137,13 @@ object LeitorCifra {
             linhas[0] = Linha(TipoLinha.NOTA, l.texto)
     }
 
+    /** O autor abre a música, sempre com um respiro antes da letra; o momento da missa, se houver, vem logo abaixo dele. */
+    private fun porAutor(linhas: MutableList<Linha>, autor: String) {
+        val abre = if (linhas.firstOrNull()?.tipo == TipoLinha.NOTA) 1 else 0
+        if (linhas.isNotEmpty() && linhas.getOrNull(abre)?.tipo != TipoLinha.VAZIA) linhas.add(abre, Linha(TipoLinha.VAZIA))
+        linhas.add(0, Linha(TipoLinha.AUTOR, autor))
+    }
+
     /** Remove o recuo que o acorde e a letra têm em comum, sem mexer na posição relativa. */
     private fun linhaDeLetra(texto: String, acordes: List<AcordePos>): Linha {
         val recuo = minOf(texto.indexOfFirst { !it.isWhitespace() }, acordes.first().coluna)
@@ -141,7 +151,8 @@ object LeitorCifra {
     }
 
     fun ler(texto: String, titulo: String = ""): Cifra {
-        val brutas = expandirChordPro(semCabecalho(texto.replace("\r\n", "\n").replace('\r', '\n').limpo().split('\n'), titulo).map(::expandirTabs))
+        val (doAutor, daMusica) = texto.replace("\r\n", "\n").replace('\r', '\n').split('\n').partition { it.startsWith(MARCA_AUTOR) }
+        val brutas = expandirChordPro(semCabecalho(daMusica.map { it.limpo() }, titulo).map(::expandirTabs))
         val saida = mutableListOf<Linha>()
         var tomDeclarado: Tom? = null
         var i = 0
@@ -185,6 +196,7 @@ object LeitorCifra {
         }
         while (saida.lastOrNull()?.tipo == TipoLinha.VAZIA) saida.removeAt(saida.lastIndex)
         marcarMomento(saida)
+        doAutor.firstOrNull()?.let { por -> porAutor(saida, por.limpo().trim()) }
         val tom = tomDeclarado ?: tomDoTitulo(titulo) ?: Acordes.detectarTom(saida.flatMap { l -> l.acordes.map { it.texto } })
         return Cifra(repetirRefrao(saida), tom)
     }

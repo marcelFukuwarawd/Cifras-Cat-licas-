@@ -40,7 +40,10 @@ object Extratores {
         }
         partes["word/document.xml"]?.let { doc ->
             val estilos = EstilosDocx().also { p -> partes["word/styles.xml"]?.let { xml(it, p) } }
-            return Alinhador.alinhar(LeitorDocx(estilos).also { xml(doc, it) }.semQuebrasSoltas()).joinToString("\n")
+            val leitor = LeitorDocx(estilos).also { xml(doc, it) }
+            val linhas = Alinhador.alinhar(leitor.semQuebrasSoltas()).toMutableList()
+            leitor.autor?.let { a -> linhas.indexOfFirst { it.trim() == a }.takeIf { it >= 0 }?.let { linhas[it] = LeitorCifra.MARCA_AUTOR + a } }
+            return linhas.joinToString("\n")
         }
         val odt = partes["content.xml"] ?: throw IllegalArgumentException("Documento sem texto")
         return LeitorOdt().also { xml(odt, it) }.resultado()
@@ -91,6 +94,7 @@ object Extratores {
         override fun endElement(u: String?, l: String?, q: String) { if (q == "w:docDefaults") emPadrao = false; if (q == "w:style") id = null }
     }
 
+    private const val LINHAS_DO_TOPO = 6
     private val ESPALHADOS = Regex(" {10,}\\S")
 
     private class LeitorDocx(private val estilos: EstilosDocx) : DefaultHandler() {
@@ -102,6 +106,11 @@ object Extratores {
         private var inicioDoParagrafo = 0
         private var margem = 0.0
         private var ignorar = 0
+        private var aDireita = false
+
+        /** O nome do autor: a linha encostada à direita no alto da folha, logo abaixo do título. */
+        var autor: String? = null
+            private set
         private var paragrafo = estilos.fonte(null)
         private var fonte = paragrafo
 
@@ -127,6 +136,9 @@ object Extratores {
             linhas += atual.fechar()
             val dele = linhas.subList(inicioDoParagrafo, linhas.size)
             if (dele.any { it.texto.isNotBlank() }) dele.filterTo(quebrasSoltas) { it.texto.isBlank() }
+            val texto = dele.singleOrNull()?.texto?.trim().orEmpty()
+            if (aDireita && autor == null && texto.isNotEmpty() && LeitorCifra.acordesDaLinha(texto) == null &&
+                linhas.count { it.texto.isNotBlank() } <= LINHAS_DO_TOPO) autor = texto
             inicioDoParagrafo = linhas.size
         }
 
@@ -134,7 +146,8 @@ object Extratores {
             if (q == "mc:Fallback") ignorar++
             if (ignorar > 0) return
             when (q) {
-                "w:p" -> { paragrafo = estilos.fonte(null); margem = 0.0; atual.recuo = 0.0 }
+                "w:p" -> { paragrafo = estilos.fonte(null); margem = 0.0; atual.recuo = 0.0; aDireita = false }
+                "w:jc" -> aDireita = a.getValue("w:val") in setOf("right", "end")
                 "w:ind" -> {
                     fun pontos(nome: String) = (a.getValue("w:$nome")?.toDoubleOrNull() ?: 0.0) / 20
                     margem = pontos("left") + pontos("start")

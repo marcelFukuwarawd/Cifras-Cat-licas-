@@ -30,7 +30,11 @@ class FolhaA4(contexto: Context, tituloOriginal: String, private val conteudo: C
     private val bemol = cifra.tomOriginal?.transpor(semitons)?.usaBemol ?: (semitons < 0)
 
     /** Só o que está no arquivo: o refrão que o app repete na tela continua como "(Refrão)" no papel. */
-    private val linhas = cifra.linhas.filter { !it.repetida }
+    private val linhas = cifra.linhas.filter { !it.repetida && it.tipo != TipoLinha.AUTOR }
+
+    /** O autor fica pequeno, à direita, logo abaixo do título, como nas folhas da pasta. */
+    private val autor = cifra.linhas.firstOrNull { it.tipo == TipoLinha.AUTOR }?.texto
+    private val inicio = if (autor == null) INICIO else INICIO + 12f
 
     /** "Comunhão", "Entrada": o momento da missa fica no alto, à esquerda, antes do título. */
     private val momento = linhas.firstOrNull()?.takeIf { it.tipo == TipoLinha.NOTA }
@@ -71,10 +75,16 @@ class FolhaA4(contexto: Context, tituloOriginal: String, private val conteudo: C
         c.drawText(titulo, (LARGURA - nome.measureText(titulo)) / 2, TOPO + 24f, nome)
         c.drawLine(LARGURA / 2f - 165f, TOPO + 37f, LARGURA / 2f + 165f, TOPO + 37f, traco)
 
+        if (autor != null) {
+            val por = estilo(PRETO, 10f)
+            while (por.measureText(autor) > UTIL) por.textSize -= 0.5f
+            c.drawText(autor, LARGURA - MARGEM - por.measureText(autor), TOPO + 50f, por)
+        }
+
         val a = arranjo
         val largura = (UTIL - VAO * (a.colunas.size - 1)) / a.colunas.size
         a.colunas.forEachIndexed { i, coluna ->
-            var y = INICIO
+            var y = inicio
             for (b in coluna) {
                 for (t in b.textos) c.drawText(t.t, MARGEM + i * (largura + VAO) + t.x, y + t.y, t.estilo)
                 y += b.altura
@@ -104,7 +114,7 @@ class FolhaA4(contexto: Context, tituloOriginal: String, private val conteudo: C
         val largura = (UTIL - VAO * (colunas - 1)) / colunas
         val blocos = blocos(corpo, tamanho, if (quebra) largura else Float.MAX_VALUE)
         if (blocos.any { it.largura > largura }) return null
-        val altura = FIM - INICIO
+        val altura = FIM - inicio
         val saida = mutableListOf(mutableListOf<Bloco>())
         fun usado() = saida.last().sumOf { it.altura.toDouble() }.toFloat()
         // Estrofes inteiras; só divide a que não couber sozinha em uma coluna
@@ -137,7 +147,7 @@ class FolhaA4(contexto: Context, tituloOriginal: String, private val conteudo: C
                 TipoLinha.SECAO -> "(${l.texto})".let { Bloco(linha, rotulo.measureText(it), listOf(Texto(it, 0f, tamanho, rotulo))) }
                 TipoLinha.LETRA -> verso(l, letra, acorde, linha, largura)
                 TipoLinha.ACORDES -> soAcordes(l, letra, acorde, linha, largura)
-                TipoLinha.NOTA -> verso(Linha(TipoLinha.LETRA, l.texto), letra, acorde, linha, largura)
+                TipoLinha.NOTA, TipoLinha.AUTOR -> verso(Linha(TipoLinha.LETRA, l.texto), letra, acorde, linha, largura)
                 TipoLinha.TABLATURA -> estilo(PRETO, tamanho * 0.8f).apply { typeface = Typeface.MONOSPACE }.let { Bloco(linha, it.measureText(l.texto), listOf(Texto(l.texto, 0f, tamanho, it))) }
             }
         }

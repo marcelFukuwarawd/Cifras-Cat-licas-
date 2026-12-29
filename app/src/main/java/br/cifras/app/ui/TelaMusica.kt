@@ -372,7 +372,7 @@ fun FolhaCifra(cifra: Cifra, semitons: Int, tamanho: Float, atual: Int, topo: @C
                     when (l.tipo) {
                         TipoLinha.VAZIA -> Spacer(Modifier.height((tamanho * 0.9f).dp))
                         TipoLinha.SECAO -> Text(l.texto, Modifier.padding(top = 4.dp, bottom = 2.dp), style = MaterialTheme.typography.titleMedium.copy(fontFamily = Lora, fontWeight = FontWeight.SemiBold, fontSize = (tamanho * 0.95f).sp), color = cores.onSurfaceVariant)
-                        TipoLinha.NOTA -> Text(l.texto, style = MaterialTheme.typography.bodyMedium, color = cores.onSurfaceVariant)
+                        TipoLinha.NOTA, TipoLinha.AUTOR -> Text(l.texto, style = MaterialTheme.typography.bodyMedium, color = cores.onSurfaceVariant)
                         TipoLinha.TABLATURA -> Text(l.texto, Modifier.horizontalScroll(rememberScrollState()), fontFamily = FontFamily.Monospace, fontSize = (tamanho * 0.75f).sp, softWrap = false)
                         TipoLinha.LETRA -> LinhaCifrada(l, semitons, transpor, medidor, letra, acorde, largura, aoTocarAcorde = abrirAcorde)
                         // Só acordes: vira uma linha sem letra, e o que não é acorde fica como texto comum
