@@ -2,6 +2,7 @@
 
 - Ao criar ou corrigir uma música, deixar o título centralizado na página, mantendo a diagramação das outras folhas: título azul com linha em cima e embaixo, letra preta, cifras em vermelho escuro.
 - Se já houver na pasta uma música de nome igual ou parecido, pôr o autor entre parênteses depois do nome, no arquivo e no título da folha, para diferenciar: "Perdão, Senhor (Pe. Nereu) (227)".
+- Se um arquivo já criado antes não estiver mais na pasta, não repor: muito provavelmente o usuário o editou, trocou o nome ou apagou por haver música parecida.
 
 # Alterações no aplicativo
 
