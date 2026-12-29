@@ -3,12 +3,13 @@ package br.cifras.app.dados
 
 import br.cifras.nucleo.CifraLida
 import br.cifras.nucleo.objeto
+import br.cifras.nucleo.tituloDoArquivo
 
 class Musica(val id: String, val titulo: String, val sugeridas: Set<Classe>)
 
 /** Todas as classificações, na ordem da Missa: {id, rotulo}. */
 @JsExport fun todasAsClasses(): Array<dynamic> = Classe.entries.map { objeto("id" to it.name, "rotulo" to it.rotulo) }.toTypedArray()
-@JsExport fun sugeridasPara(titulo: String): Array<String> = classesSugeridas(titulo).sorted().map { it.name }.toTypedArray()
+@JsExport fun sugeridasPara(nome: String): Array<String> = (classesDoNome(nome) ?: classesSugeridas(tituloDoArquivo(nome))).sorted().map { it.name }.toTypedArray()
 
 @JsExport fun enderecoYouTubeMusic(titulo: String, c: CifraLida?): String = buscaNoYouTubeMusic(titulo, c?.cifra)
 @JsExport fun enderecoYouTube(titulo: String, c: CifraLida?): String = buscaNoYouTube(titulo, c?.cifra)

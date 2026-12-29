@@ -5953,6 +5953,11 @@ function get_SIMBOLOS() {
   return SIMBOLOS;
 }
 var SIMBOLOS;
+function get_MARCA() {
+  _init_properties_Sugestoes_kt__icozme();
+  return MARCA;
+}
+var MARCA;
 function get_SUGESTOES() {
   _init_properties_Sugestoes_kt__icozme();
   return SUGESTOES;
@@ -5978,6 +5983,35 @@ function nomeSimples(titulo) {
   // Inline function 'kotlin.text.trim' call
   var this_2 = get_SIMBOLOS().u7(tmp12, ' ');
   return toString(trim(isCharSequence(this_2) ? this_2 : THROW_CCE()));
+}
+function classesDoNome(nome) {
+  _init_properties_Sugestoes_kt__icozme();
+  var tmp0_safe_receiver = get_MARCA().q7(nome);
+  var tmp;
+  if (tmp0_safe_receiver == null) {
+    tmp = null;
+  } else {
+    // Inline function 'kotlin.let' call
+    // Inline function 'kotlin.collections.filter' call
+    var tmp0 = get_entries_1();
+    // Inline function 'kotlin.collections.filterTo' call
+    var destination = ArrayList_init_$Create$();
+    var _iterator__ex2g4s = tmp0.j();
+    while (_iterator__ex2g4s.k()) {
+      var element = _iterator__ex2g4s.l();
+      var tmp_0 = getOrNull(tmp0_safe_receiver.s8().n(1), element.r1_1);
+      if (equals(tmp_0 == null ? null : new Char(tmp_0), new Char(_Char___init__impl__6a9atx(8204)))) {
+        destination.e(element);
+      }
+    }
+    tmp = toSet(destination);
+  }
+  return tmp;
+}
+function semClasses(nome) {
+  _init_properties_Sugestoes_kt__icozme();
+  // Inline function 'kotlin.text.replace' call
+  return get_MARCA().u7(nome, '');
 }
 function classesSugeridas(titulo) {
   _init_properties_Sugestoes_kt__icozme();
@@ -6041,6 +6075,7 @@ function _init_properties_Sugestoes_kt__icozme() {
     FORA_DO_NOME = Regex_init_$Create$('\\(.*|\\b\\d+\\b');
     TOM_NO_FIM = Regex_init_$Create$(' - +[a-g]$');
     SIMBOLOS = Regex_init_$Create$('[^a-z0-9]+');
+    MARCA = Regex_init_$Create$('\\u2060([\\u200B\\u200C]+)\\u2060');
     // Inline function 'kotlin.collections.buildMap' call
     // Inline function 'kotlin.collections.buildMapInternal' call
     // Inline function 'kotlin.apply' call
@@ -6053,7 +6088,7 @@ function _init_properties_Sugestoes_kt__icozme() {
     SUGESTOES$_anonymous_$em_fkwk9(this_0, Classe_SANTO_getInstance(), '\n        santo\n    ');
     SUGESTOES$_anonymous_$em_fkwk9(this_0, Classe_CORDEIRO_getInstance(), '\n        cordeiro de deus\n    ');
     SUGESTOES$_anonymous_$em_fkwk9(this_0, Classe_COMUNHAO_getInstance(), '\n        a forca da comunhao\n        a forca da eucaristia\n        alma de cristo\n        antes da morte e ressurreicao\n        cantar a beleza da vida\n        conheco um coracao\n        daqui do meu lugar\n        deus nos espera em belem\n        dialogo com deus\n        e dom de amor\n        eis o pao da vida\n        entre nos\n        estas entre nos\n        eu e minha casa serviremos ao senhor\n        fica senhor comigo\n        forca e vitoria\n        isaias\n        majestosa eucaristia\n        maria de deus nossa senhora da paz\n        oracao de sao francisco\n        oracao pela paz\n        pao da vida\n        povo de deus foi assim\n        prova de amor maior nao ha\n        sacramento da comunhao\n        se bendito senhor\n        tomai comei\n        vejam eu andei pelas vilas\n        vem eu mostrarei\n        vem o senhor com o teu povo\n        venho senhor\n        verbum panis\n        vou cantar teu amor\n    ');
-    SUGESTOES$_anonymous_$em_fkwk9(this_0, Classe_ADORACAO_getInstance(), '\n        alma de cristo\n        alma missionaria\n        aos pes da tua cruz\n        apresentacao da santa cruz\n        coracao igual ao teu\n        cura senhor\n        diante do rei\n        eis o lenho da cruz\n        em tua presenca\n        estar contigo\n        eu te louvarei senhor\n        fica senhor comigo\n        forca e vitoria\n        gloria a jesus na hostia santa\n        jesus manso e humilde de coracao\n        ninguem te ama como eu\n        noites traicoeiras\n        podes reinar\n        quao grande es tu\n        quero mergulhar nas profundezas\n        so por ti jesus\n        tao sublime sacramento\n        te louvarei\n        te louvo em verdade\n        tudo e do pai\n        vim para adorar\n    ');
+    SUGESTOES$_anonymous_$em_fkwk9(this_0, Classe_ADORACAO_getInstance(), '\n        alma de cristo\n        alma missionaria\n        ao unico\n        aos pes da tua cruz\n        apresentacao da santa cruz\n        coracao igual ao teu\n        cura senhor\n        diante do rei\n        eis o lenho da cruz\n        em tua presenca\n        estar contigo\n        eu te louvarei senhor\n        fica senhor comigo\n        forca e vitoria\n        gloria a jesus na hostia santa\n        jesus manso e humilde de coracao\n        ninguem te ama como eu\n        noites traicoeiras\n        podes reinar\n        quao grande es tu\n        quero mergulhar nas profundezas\n        so por ti jesus\n        tao sublime sacramento\n        te louvarei\n        te louvo em verdade\n        tudo e do pai\n        vim para adorar\n    ');
     SUGESTOES$_anonymous_$em_fkwk9(this_0, Classe_NOSSA_SENHORA_getInstance(), '\n        a escolhida\n        a treze de maio\n        agusta rainha\n        alianca de amor\n        augusta rainha\n        caminhando com maria\n        colo de mae\n        como o sol nasce da aurora\n        consagracao a nossa senhora\n        da cepa brotou a rama\n        imaculada maria do povo\n        mae do ceu morena\n        maria de deus nossa senhora da paz\n        maria de nazare\n        maria e o anjo\n        maria minha mae\n        nossa senhora\n        pelas estradas da vida\n        perfeito e quem te criou\n        povo de deus foi assim\n        rainha da paz\n        romaria\n        salve rainha mae de deus\n        santa mais que tudo santa\n        sobe a jerusalem\n        tenho minhas maos\n        vou evangelizar\n    ');
     SUGESTOES$_anonymous_$em_fkwk9(this_0, Classe_FINAL_getInstance(), '\n        a escolhida\n        a viagem\n        bate o sino\n        colo de mae\n        como o sol nasce da aurora\n        ida\n        imaculada maria do povo\n        maria de nazare\n        noite feliz\n        o povo de deus\n        pelas estradas da vida\n        segura na mao de deus\n        senhor vem salvar\n        simplesmente amar\n        sobe a jerusalem\n        vitoria tu reinaras\n        vou evangelizar\n    ');
     SUGESTOES = this_0.i4();
@@ -7112,7 +7147,7 @@ function tomNoTitulo(titulo) {
   return tom(tomDoTitulo(titulo));
 }
 function tituloDe(nome) {
-  return tituloDoArquivo(nome);
+  return tituloDoArquivo(semClasses(nome));
 }
 function chaveDe(titulo) {
   return chaveAlfabetica(titulo);
@@ -7278,9 +7313,10 @@ function todasAsClasses() {
   // Inline function 'kotlin.collections.toTypedArray' call
   return copyToArray(destination);
 }
-function sugeridasPara(titulo) {
+function sugeridasPara(nome) {
+  var tmp0_elvis_lhs = classesDoNome(nome);
   // Inline function 'kotlin.collections.map' call
-  var this_0 = sorted(classesSugeridas(titulo));
+  var this_0 = sorted(tmp0_elvis_lhs == null ? classesSugeridas(tituloDoArquivo(nome)) : tmp0_elvis_lhs);
   // Inline function 'kotlin.collections.mapTo' call
   var destination = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_0, 10));
   var _iterator__ex2g4s = this_0.j();

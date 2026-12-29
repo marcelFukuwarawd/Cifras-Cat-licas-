@@ -82,7 +82,7 @@ async function baixar(m, chave) {
 
 function completar(m) {
   const titulo = tituloDe(m.nome), chave = chaveDe(titulo), l = chave[0] ?? '';
-  return { ...m, titulo, chave, busca: paraBusca(titulo), sugeridas: sugeridasPara(titulo), letra: l >= 'a' && l <= 'z' ? l.toUpperCase() : '#' };
+  return { ...m, titulo, chave, busca: paraBusca(titulo), sugeridas: sugeridasPara(m.nome), letra: l >= 'a' && l <= 'z' ? l.toUpperCase() : '#' };
 }
 
 /** As músicas mudaram de pasta. O código da nova vai cifrado, e a chave é o código da antiga: só quem já usa aquela pasta consegue ler. */
