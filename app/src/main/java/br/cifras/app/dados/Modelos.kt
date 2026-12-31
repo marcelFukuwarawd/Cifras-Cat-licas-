@@ -20,6 +20,8 @@ data class Musica(val id: String, val nome: String, val formato: Formato, val mo
     @Transient val chave: String = chaveAlfabetica(titulo)
     @Transient val busca: String = titulo.semAcentos()
     @Transient val sugeridas: Set<Classe> = classesDoNome(nome) ?: classesSugeridas(titulo)
+    /** Quando e sobre o que é, se vier escondido no nome do arquivo. */
+    @Transient val etiquetas: Etiquetas? = etiquetasDoNome(nome)
     /** Tom escrito no nome do arquivo, como em "Mãe do céu morena (C)". */
     @Transient val tom: String? = tomDoTitulo(titulo)?.nome
     val letra: Char get() = chave.firstOrNull()?.takeIf { it in 'a'..'z' }?.uppercaseChar() ?: '#'

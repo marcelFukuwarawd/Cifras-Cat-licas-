@@ -88,6 +88,48 @@ class LiturgiaTest {
         }
     }
 
+    @Test fun sugestoesSeguemOsTemasDasLeituras() {
+        val c = CalendarioLiturgico(app)
+        val d = c.dia(LocalDate.of(2027, 7, 18))!! // domingo do Tempo Comum
+        val m = musicas("Pelos Prados e Campinas (593)", "Pescador de Homens (2072)", "Eu Sou o Pão da Vida", "Tudo É do Pai", "Vigia Esperando a Aurora ( 588 )")
+        val todas = m.associate { it.id to setOf(Classe.COMUNHAO) }
+        fun primeira(evangelho: String, refrao: String = "") = sugerir(d, Classe.COMUNHAO, m, todas, temasDoDia(d, evangelho, refrao)).first().titulo
+        assertEquals("Pelos Prados e Campinas (593)", primeira("O pastor chama as ovelhas. As ovelhas ouvem o pastor.", "O Senhor é o pastor"))
+        assertEquals("Pescador de Homens (2072)", primeira("Segui-me. Eles eram pescadores e o seguiram."))
+        assertEquals("Eu Sou o Pão da Vida", primeira("Partiu os pães. O pão matou a fome."))
+        assertEquals("Tudo É do Pai", primeira("O pai teve compaixão. Perdoai. Há alegria por um pecador que se converte."))
+        assertFalse("Vigia Esperando a Aurora ( 588 )" in sugerir(d, Classe.COMUNHAO, m, todas, temasDoDia(d, "Vigiai! Ficai preparados e vigilantes.")).map { it.titulo }) // só no Advento
+        // O nome da celebração já dá o tema, mesmo sem internet.
+        assertTrue(Tema.FAMILIA in temasDoDia(c.dia(LocalDate.of(2026, 12, 27))!!))
+        // Na Quaresma as do tempo continuam na frente.
+        val q = c.dia(LocalDate.of(2027, 2, 21))!!
+        assertEquals("Perdoa-me", sugerir(q, Classe.COMUNHAO, musicas("Eu Sou o Pão da Vida", "Perdoa-me"), listOf("Eu Sou o Pão da Vida", "Perdoa-me").associateWith { setOf(Classe.COMUNHAO) }, temasDoDia(q, "Pão, pães, pão e pão.")).first().titulo)
+    }
+
+    @Test fun etiquetasEscondidasNoNome() {
+        val e = Etiquetas(setOf("QUARESMA", "PAIXAO"), true, setOf(Tema.CRUZ, Tema.TRINDADE))
+        val nome = "Canto Inventado (12)" + esconder(setOf(Classe.COMUNHAO)) + esconderEtiquetas(e)
+        for (n in listOf(nome, "$nome.pdf")) Musica("x", n, Formato.PDF, 0).let { assertEquals("Canto Inventado (12)", it.titulo); assertEquals(setOf(Classe.COMUNHAO), it.sugeridas); assertEquals(e, it.etiquetas) }
+        assertNull(etiquetasDoNome("Canto" + esconder(setOf(Classe.COMUNHAO))))
+        val c = CalendarioLiturgico(app); val m = Musica("x", nome, Formato.GOOGLE, 0)
+        assertEquals(0, sugerir(c.dia(LocalDate.of(2027, 7, 18))!!, Classe.COMUNHAO, listOf(m), classesDe(listOf(m), emptyMap())).size)
+        assertEquals(1, sugerir(c.dia(LocalDate.of(2027, 2, 21))!!, Classe.COMUNHAO, listOf(m), classesDe(listOf(m), emptyMap())).size)
+    }
+
+    /** Só com LEITURAS (pasta de respostas do serviço) e NOMES: mostra as sugestões de dias de verdade. */
+    @Test fun diasDeVerdade() {
+        val pasta = System.getenv("LEITURAS") ?: return
+        val c = CalendarioLiturgico(app)
+        val l = File(System.getenv("NOMES")!!).readLines().map { Musica(it, it, Formato.GOOGLE, 0) }
+        File(pasta).listFiles()!!.sorted().forEach { f ->
+            val j = org.json.JSONObject(f.readText()).getJSONObject("leituras"); val d = c.dia(LocalDate.parse(f.nameWithoutExtension))!!
+            fun t(p: String, k: String = "texto") = j.optJSONArray(p)?.optJSONObject(0)?.optString(k).orEmpty()
+            val temas = temasDoDia(d, t("evangelho"), t("salmo", "refrao"), t("primeiraLeitura"), t("segundaLeitura"))
+            println("DIA ${d.data} ${d.nome} [${t("evangelho", "referencia")}] ${temas.keys.joinToString(" ")}")
+            for (k in listOf(Classe.ENTRADA, Classe.OFERTORIO, Classe.COMUNHAO, Classe.FINAL)) println("DIA    ${k.rotulo}: " + sugerir(d, k, l, classesDe(l, emptyMap()), temas).take(3).joinToString(" / ") { it.titulo })
+        }
+    }
+
     @Test fun numerosDosVersiculos() {
         assertEquals(listOf("12", "3b", "16", "3", "4", "24"), VERSICULO.findAll("12Vós sois 3bNinguém 16mas 3e disse-me, 4a Palavra.,24Antes. Narrador 1: 40 dias").map { it.value }.toList())
     }

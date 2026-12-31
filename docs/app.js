@@ -334,7 +334,8 @@ function telaMissa(data) {
   const alternar = (conjunto, k) => { if (!conjunto.delete(k)) conjunto.add(k); desenhar(); };
   const secao = (titulo, ...dentro) => h('section', {}, h('h2', {}, titulo), dentro);
   function sugestoes(m) {
-    const ids = dia.sugerir(m.classe, bib.musicas, bib.musicas.map(x => [...bib.classesDe(x)])), porId = new Map(bib.musicas.map(x => [x.id, x]));
+    const l = leituras.l, textos = l ? [l.EVANGELHO[0]?.texto, l.SALMO[0]?.refrao, l.PRIMEIRA[0]?.texto, l.SEGUNDA[0]?.texto].map(t => t ?? '') : [];
+    const ids = dia.sugerir(m.classe, bib.musicas, bib.musicas.map(x => [...bib.classesDe(x)]), textos), porId = new Map(bib.musicas.map(x => [x.id, x]));
     const aberta = todas.has(m.id), lista = ids.map(i => porId.get(i));
     return secao(m.rotulo, m.id === 'ACLAMACAO' && dia.semAleluia && h('p', {}, 'Neste dia não se canta o Aleluia.'),
       !lista.length && h('p', {}, 'Nenhuma música da sua pasta com esta classificação para este dia.'),
@@ -364,7 +365,7 @@ function telaMissa(data) {
         const l = leituras.l[m.id];
         return l.length ? [secao(m.rotulo, l.map((x, i) => leitura(x, m.id + i)))] : [];
       }).filter(Boolean),
-      h('small.fonte', {}, 'Leituras do serviço Liturgia Diária. As músicas são sugestões tiradas da sua pasta, pela classificação e pelo tempo litúrgico.'));
+      h('small.fonte', {}, 'Leituras do serviço Liturgia Diária. As músicas são sugestões tiradas da sua pasta, pela classificação, pelo tempo litúrgico e pelos temas das leituras.'));
     area.scrollTop = y;
   }
   return { el, aoEntrar: () => ir(data), aoSair() { viva = false; }, atualizar: () => { if (dia) desenhar(); } };

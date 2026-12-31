@@ -148,6 +148,10 @@ fun TelaMissa(biblioteca: Biblioteca, inicial: LocalDate, voltar: () -> Unit, ab
         value = Estado.Lendo
         value = try { biblioteca.leituras.ler(data)?.let(Estado::Pronto) ?: Estado.SemData } catch (e: CancellationException) { throw e } catch (_: Exception) { Estado.Falhou }
     }
+    val temas = remember(dia, estado) {
+        val l = (estado as? Estado.Pronto)?.l ?: Leituras()
+        dia?.let { d -> temasDoDia(d, l.evangelho.firstOrNull()?.texto.orEmpty(), l.salmo.firstOrNull()?.refrao.orEmpty(), l.primeiraLeitura.firstOrNull()?.texto.orEmpty(), l.segundaLeitura.firstOrNull()?.texto.orEmpty()) }.orEmpty()
+    }
     val cores = MaterialTheme.colorScheme
     Scaffold(
         topBar = {
@@ -170,7 +174,7 @@ fun TelaMissa(biblioteca: Biblioteca, inicial: LocalDate, voltar: () -> Unit, ab
             LazyColumn(Modifier.padding(borda).fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp)) {
                 item { Cabecalho(dia) }
                 for (m in momentos(dia)) {
-                    if (m.classe != null) item(m.name) { Sugestoes(m.rotulo, sugerir(dia, m.classe, musicas, classes), if (m == Momento.ACLAMACAO && semAleluia(dia)) "Neste dia não se canta o Aleluia." else null, abrirMusica) }
+                    if (m.classe != null) item(m.name) { Sugestoes(m.rotulo, sugerir(dia, m.classe, musicas, classes, temas), if (m == Momento.ACLAMACAO && semAleluia(dia)) "Neste dia não se canta o Aleluia." else null, abrirMusica) }
                     else when (val e = estado) {
                         is Estado.Pronto -> {
                             val textos = when (m) { Momento.PRIMEIRA -> e.l.primeiraLeitura; Momento.SALMO -> e.l.salmo; Momento.SEGUNDA -> e.l.segundaLeitura; Momento.EXTRAS -> e.l.extras; else -> e.l.evangelho }
@@ -180,7 +184,7 @@ fun TelaMissa(biblioteca: Biblioteca, inicial: LocalDate, voltar: () -> Unit, ab
                     }
                     if (m == Momento.PERDAO && !temGloria(dia) && dia.grau == Grau.DOMINGO) item("semgloria") { Nota("Neste domingo não se canta o Glória.") }
                 }
-                item { Text("Leituras do serviço Liturgia Diária. As músicas são sugestões tiradas da sua pasta, pela classificação e pelo tempo litúrgico.", Modifier.padding(top = 28.dp), style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant) }
+                item { Text("Leituras do serviço Liturgia Diária. As músicas são sugestões tiradas da sua pasta, pela classificação, pelo tempo litúrgico e pelos temas das leituras.", Modifier.padding(top = 28.dp), style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant) }
             }
         } else Vazio(R.drawable.ic_liturgia, "Dia fora do calendário", "O calendário vai de 2026 a 2035.", Modifier.padding(borda))
     }

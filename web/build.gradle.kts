@@ -19,7 +19,7 @@ kotlin {
 }
 
 val regras = tasks.register<Sync>("regras") {
-    from("../app/src/main/java/br/cifras/app/dados") { include("Tipos.kt", "Sugestoes.kt", "CantosDoDia.kt", "YouTube.kt") }
+    from("../app/src/main/java/br/cifras/app/dados") { include("Tipos.kt", "Sugestoes.kt", "CantosDoDia.kt", "Temas.kt", "YouTube.kt") }
     into(layout.buildDirectory.dir("regras"))
 }
 tasks.matching { it.name.startsWith("compile") && it.name.endsWith("KotlinJs") }.configureEach { dependsOn(regras) }

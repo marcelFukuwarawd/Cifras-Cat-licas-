@@ -14,3 +14,4 @@
 # Classificação das músicas novas
 
 - Ao criar uma música, já classificá-la sem gerar versão nova do app: acrescentar ao fim do nome do arquivo no Drive (antes de `.pdf`, se houver) o código invisível de `esconder(...)`, em `app/src/main/java/br/cifras/app/dados/Sugestoes.kt`. A classificação não deve aparecer no nome nem no documento.
+- Logo depois desse código, acrescentar também o de `esconderEtiquetas(...)`, em `app/src/main/java/br/cifras/app/dados/Temas.kt`: os tempos ou dias da liturgia em que a música cabe e os temas da letra. É com eles que a aba Liturgia combina a música com as leituras do dia.
